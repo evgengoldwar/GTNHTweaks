@@ -65,6 +65,12 @@ public enum Mixins implements IMixins {
                 "minecraft.MixinChatLine_ChatHeads",
                 "minecraft.MixinGuiNewChat_ChatHeads",
                 "minecraft.MixinGuiChat_ChatHeads")),
+    MINECRAFT_MAID_ARMOR(new MixinBuilder("Maid armor appearance by item name").setPhase(Phase.EARLY)
+        .setApplyIf(MinecraftModule.INSTANCE::isEnabled)
+        .addClientMixins("minecraft.MixinRenderPlayer_MaidArmor")),
+    MINECRAFT_ITEM_SWITCHING(new MixinBuilder("Smooth first-person item switching").setPhase(Phase.EARLY)
+        .setApplyIf(MinecraftModule.INSTANCE::isEnabled)
+        .addClientMixins("minecraft.MixinItemRenderer_ItemSwitching")),
     MINECRAFT_DROP_SWING(new MixinBuilder("Swing of the hand when throwing an item").setPhase(Phase.EARLY)
         .setApplyIf(() -> MinecraftModule.INSTANCE.isEnabled() && MinecraftModule.dropSwing)
         .addClientMixins("minecraft.MixinEntityPlayer_DropSwing", "minecraft.MixinEntityClientPlayerMP_DropSwing")),
@@ -140,6 +146,10 @@ public enum Mixins implements IMixins {
         .addClientMixins("gregtech.MixinBlockOverlayRenderer_GregTech")),
 
     // NEI module
+    NEI_BOOKMARK_QUANTITY(new MixinBuilder("Keyboard quantity editor for NEI bookmarks").setPhase(Phase.LATE)
+        .setApplyIf(NEIModule.INSTANCE::isEnabled)
+        .addRequiredMod(TargetMods.NEI)
+        .addClientMixins("nei.MixinGuiContainerManager_Quantity", "nei.MixinBookmarkGrid_Quantity")),
     NEI_CRAFTING_TREE_CAMERA(new MixinBuilder("Smooth movement in the NEI crafting tree").setPhase(Phase.LATE)
         .setApplyIf(() -> NEIModule.INSTANCE.isEnabled() && (NEIModule.preciseDrag || NEIModule.smoothScroll))
         .addRequiredMod(TargetMods.NEI)

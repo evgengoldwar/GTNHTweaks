@@ -378,6 +378,16 @@ final class SettingsText {
             "Top left corner");
         set("seconds", "Time on screen", "How many seconds a line stays.");
         set("maxLines", "Most lines", "The most lines at once; the oldest go first.");
+        tab(
+            "itemSwitching",
+            "Item Switching",
+            "A quick change of grip: the wrist turns down, then the next item sweeps back into view.");
+        set(
+            "enabled",
+            "Animate item switching",
+            "Flick the wrist down and return along a different arc, with a short settling motion.");
+        set("speed", "Speed", "In percent: 100 keeps vanilla timing (about 0.3 seconds); higher is faster.");
+        set("strength", "Strength", "Wrist turn and curved motion, in percent. 0 restores the vanilla animation.");
         tab("inventory", "Inventory", "Little touches for the slots of every inventory.");
         set(
             "hoverBounce",
@@ -399,6 +409,16 @@ final class SettingsText {
             "Bar before server messages",
             "A bar before the messages not written by a player, as in newer versions.",
             Restart.ALWAYS);
+        tab(
+            "maidArmor",
+            "Maid Armor",
+            "Extra Botany's maid outfits on armor renamed Maid. A client-side appearance for all visible players.");
+        set(
+            "enabled",
+            "Maid armor by name",
+            "Rename any armor piece Maid to change its worn appearance for that slot.");
+        set("style", "Outfit", "The original model and texture from Extra Botany. Armor stats stay unchanged.");
+        values("COMBAT", "Pleiades Combat Maid", "COSMETIC", "Starry Idol (Cosmetic Maid)");
         tab("player", "Player", "How your character moves.");
         set(
             "dropSwing",
@@ -473,7 +493,12 @@ final class SettingsText {
                 + "of GregTech 5.",
             Restart.TURN_ON);
 
-        module("nei", "NEI", "Smoother crafting tree and a recipe shortcut for NotEnoughItems.");
+        module("nei", "NEI", "Bookmark quantities, smoother crafting tree and a recipe shortcut for NotEnoughItems.");
+        tab("bookmarks", "Bookmarks", "Keyboard alternatives for bookmark quantities.");
+        set(
+            "quantityEditor",
+            "Ctrl + Z edits quantity",
+            "Hover a bookmark and press Ctrl + Z. Type a quantity, then Enter.");
         tab("craftingTree", "Crafting Tree", "Moving around the crafting tree of the bookmarks.");
         set(
             "preciseDrag",

@@ -33,6 +33,8 @@ public final class MinecraftModule extends TweakModule {
     public static final String CATEGORY_OUTLINE = "blockOutline";
     public static final String CATEGORY_CHAT = "chat";
     public static final String CATEGORY_PLAYER = "player";
+    public static final String CATEGORY_MAID_ARMOR = "maidArmor";
+    public static final String CATEGORY_ITEM_SWITCHING = "itemSwitching";
     public static final String CATEGORY_INVENTORY = "inventory";
     public static final String CATEGORY_BACKGROUND = "screenBackground";
     public static final String CATEGORY_SPLASHES = "waterSplashes";
@@ -95,6 +97,20 @@ public final class MinecraftModule extends TweakModule {
 
     /** The hand swings when the player throws an item, as in newer versions. */
     public static boolean dropSwing = true;
+
+    public enum MaidStyle {
+        COMBAT,
+        COSMETIC
+    }
+
+    /** Only the player renderer uses this; armor items and their properties never change. */
+    public static boolean maidArmor = true;
+    public static MaidStyle maidStyle = MaidStyle.COMBAT;
+
+    /** Smooth first-person equip motion; the inventory and server-side item selection stay unchanged. */
+    public static boolean itemSwitching = true;
+    public static int itemSwitchSpeed = 100;
+    public static int itemSwitchStrength = 100;
 
     /** The item of a slot squeezes and springs back when the mouse comes onto it. */
     public static boolean hoverBounce = true;
@@ -263,6 +279,46 @@ public final class MinecraftModule extends TweakModule {
             dropSwing,
             "Swing the hand when throwing an item, as in newer versions: with the drop key and out of any inventory. "
                 + "The other players see the swing too. Needs a restart");
+
+        maidArmor = config.getBoolean(
+            "enabled",
+            CATEGORY_MAID_ARMOR,
+            maidArmor,
+            "Draw each armor piece renamed Maid as the matching part of Extra Botany's maid outfit. Client side only");
+        try {
+            maidStyle = MaidStyle.valueOf(
+                config
+                    .getString(
+                        "style",
+                        CATEGORY_MAID_ARMOR,
+                        MaidStyle.COMBAT.name(),
+                        "COMBAT: Pleiades Combat Maid. COSMETIC: Starry Idol. Only changes the worn model",
+                        new String[] { "COMBAT", "COSMETIC" })
+                    .trim()
+                    .toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            maidStyle = MaidStyle.COMBAT;
+        }
+
+        itemSwitching = config.getBoolean(
+            "enabled",
+            CATEGORY_ITEM_SWITCHING,
+            itemSwitching,
+            "Flick the wrist down and bring the next item back along a separate curved path. Client side only");
+        itemSwitchSpeed = config.getInt(
+            "speed",
+            CATEGORY_ITEM_SWITCHING,
+            itemSwitchSpeed,
+            50,
+            200,
+            "Speed of the equip animation in percent. 100 keeps vanilla timing, about 0.3 seconds for a full switch");
+        itemSwitchStrength = config.getInt(
+            "strength",
+            CATEGORY_ITEM_SWITCHING,
+            itemSwitchStrength,
+            0,
+            200,
+            "Strength of the wrist turn and curved motion in percent. 0 restores the vanilla equip animation");
 
         hoverBounce = config.getBoolean(
             "hoverBounce",
