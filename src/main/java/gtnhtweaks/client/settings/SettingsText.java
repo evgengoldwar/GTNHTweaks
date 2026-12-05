@@ -706,6 +706,27 @@ final class SettingsText {
         set("durationMs", "Duration", "How long one chunk takes to appear, in milliseconds.", Restart.NONE);
         set("distance", "Distance", "How far a chunk moves while it appears, in blocks.", Restart.NONE);
 
+        module("thaumcraft", "Thaumcraft", "Tweaks of Thaumcraft: a bigger Thaumonomicon.");
+        tab("thaumonomicon", "Thaumonomicon", "The research book. Its size needs TC4 Tweaks, which is in GTNH.");
+        set(
+            "biggerBook",
+            "Bigger book",
+            "As big as the screen allows, wider as well as taller, so more of the research tree is seen at once.",
+            Restart.NONE);
+        set("margin", "Margin", "Room left around the book, in GUI pixels.", Restart.NONE);
+        set(
+            "searchAreaWidth",
+            "Search area",
+            "Room left on each side of the book for the search results of TC4 Tweaks, in GUI pixels.",
+            Restart.NONE);
+        set("maxWidth", "Largest width", "Widest the book gets, in GUI pixels.", Restart.NONE);
+        set("maxHeight", "Largest height", "Tallest the book gets, in GUI pixels.", Restart.NONE);
+        set(
+            "smoothBackground",
+            "Smooth pictures",
+            "The enlarged pictures behind the research tree are smooth instead of blocky.",
+            Restart.NONE);
+
         module("debug", "Developer Tools", "Tools for the makers of mods and modpacks.");
         tab("guiInfo", "Screen Info", "What the open screen is.");
         set(
