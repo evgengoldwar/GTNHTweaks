@@ -80,7 +80,8 @@ public final class ThaumonomiconSize {
                     width = field(handler, "browserWidth");
                     height = field(handler, "browserHeight");
                 } catch (ReflectiveOperationException | RuntimeException e) {
-                    GTNHTweaks.LOG.warn("TC4 Tweaks is loaded but its book size was not found: the book keeps its size", e);
+                    GTNHTweaks.LOG
+                        .warn("TC4 Tweaks is loaded but its book size was not found: the book keeps its size", e);
                     config = null;
                 }
             }

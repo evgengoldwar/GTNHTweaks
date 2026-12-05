@@ -47,20 +47,10 @@ public final class ThaumcraftModule extends TweakModule {
             0,
             224,
             "Room left on each side of the book for the search results of TC4 Tweaks, in GUI pixels");
-        maxWidth = config.getInt(
-            "maxWidth",
-            CATEGORY_THAUMONOMICON,
-            maxWidth,
-            256,
-            4000,
-            "Widest the book gets, in GUI pixels");
-        maxHeight = config.getInt(
-            "maxHeight",
-            CATEGORY_THAUMONOMICON,
-            maxHeight,
-            230,
-            4000,
-            "Tallest the book gets, in GUI pixels");
+        maxWidth = config
+            .getInt("maxWidth", CATEGORY_THAUMONOMICON, maxWidth, 256, 4000, "Widest the book gets, in GUI pixels");
+        maxHeight = config
+            .getInt("maxHeight", CATEGORY_THAUMONOMICON, maxHeight, 230, 4000, "Tallest the book gets, in GUI pixels");
         smoothBackground = config.getBoolean(
             "smoothBackground",
             CATEGORY_THAUMONOMICON,
