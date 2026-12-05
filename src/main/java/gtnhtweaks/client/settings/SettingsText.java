@@ -727,6 +727,14 @@ final class SettingsText {
             "The enlarged pictures behind the research tree are smooth instead of blocky.",
             Restart.NONE);
 
+        module("enderio", "EnderIO", "Tweaks of EnderIO.");
+        tab("inventoryPanel", "Inventory Panel", "The Inventory Panel of EnderIO.");
+        set(
+            "smallCounts",
+            "Small counts",
+            "The counts of the items in half size in the corner of their slot, instead of over the next slots.",
+            Restart.ALWAYS);
+
         module("debug", "Developer Tools", "Tools for the makers of mods and modpacks.");
         tab("guiInfo", "Screen Info", "What the open screen is.");
         set(

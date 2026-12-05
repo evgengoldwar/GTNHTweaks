@@ -8,6 +8,7 @@ import com.gtnewhorizon.gtnhmixins.builders.MixinBuilder;
 import gtnhtweaks.modules.chromatictooltips.ChromaticTooltipsModule;
 import gtnhtweaks.modules.chunkreveal.ChunkRevealModule;
 import gtnhtweaks.modules.debug.DebugModule;
+import gtnhtweaks.modules.enderio.EnderIOModule;
 import gtnhtweaks.modules.gregtech.GregTechModule;
 import gtnhtweaks.modules.itemphysics.ItemPhysicsModule;
 import gtnhtweaks.modules.loadingscreen.LoadingScreenModule;
@@ -192,6 +193,12 @@ public enum Mixins implements IMixins {
             .addRequiredMod(TargetMods.CHROMATIC_SPECTRUM)
             .addRequiredMod(TargetMods.BETTER_QUESTING)
             .addClientMixins("chromatictooltips.MixinPanelButtonQuest_ChromaticTooltips")),
+
+    // EnderIO module
+    ENDER_IO_PANEL_COUNTS(new MixinBuilder("Counts of the Inventory Panel that fit their slots").setPhase(Phase.LATE)
+        .setApplyIf(() -> EnderIOModule.INSTANCE.isEnabled() && EnderIOModule.smallCounts)
+        .addRequiredMod(TargetMods.ENDER_IO)
+        .addClientMixins("enderio.MixinGuiInventoryPanel_EnderIO")),
 
     // Debug module
     DEBUG_CRASH_TEST_MIXIN(

@@ -11,7 +11,8 @@ public enum TargetMods implements ITargetMod {
     NEI(null, "NotEnoughItems"),
     CHROMATIC_TOOLTIPS(null, "chromatictooltips"),
     CHROMATIC_SPECTRUM(null, "chromaticspectrum"),
-    BETTER_QUESTING(null, "betterquesting");
+    BETTER_QUESTING(null, "betterquesting"),
+    ENDER_IO(null, "EnderIO");
 
     private final TargetModBuilder builder;
 

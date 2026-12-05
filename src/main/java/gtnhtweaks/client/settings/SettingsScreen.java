@@ -62,7 +62,15 @@ public class SettingsScreen extends GuiScreen {
         CLIENT_GROUPS.put("Gameplay", Arrays.asList("minecraft", "itemphysics"));
         CLIENT_GROUPS.put(
             "Mods",
-            Arrays.asList("gregtech", "nei", "chromatictooltips", "tinkers", "extrautilities", "bees", "thaumcraft"));
+            Arrays.asList(
+                "gregtech",
+                "nei",
+                "chromatictooltips",
+                "tinkers",
+                "extrautilities",
+                "bees",
+                "thaumcraft",
+                "enderio"));
         CLIENT_GROUPS.put("Tools", Arrays.asList("logs", "backups", "debug"));
         SERVER_GROUPS.put("Gameplay", Arrays.asList("minecraftServer"));
         SERVER_GROUPS.put("Tools", Arrays.asList("logs", "backupsServer"));

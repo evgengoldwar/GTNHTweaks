@@ -25,6 +25,7 @@ import gtnhtweaks.modules.buttons.ButtonsModule;
 import gtnhtweaks.modules.chromatictooltips.ChromaticTooltipsModule;
 import gtnhtweaks.modules.chunkreveal.ChunkRevealModule;
 import gtnhtweaks.modules.debug.DebugModule;
+import gtnhtweaks.modules.enderio.EnderIOModule;
 import gtnhtweaks.modules.extrautilities.ExtraUtilitiesModule;
 import gtnhtweaks.modules.gregtech.GregTechModule;
 import gtnhtweaks.modules.itemphysics.ItemPhysicsModule;
@@ -59,6 +60,7 @@ public final class ModuleManager {
             TinkersModule.INSTANCE,
             ThaumcraftModule.INSTANCE,
             ExtraUtilitiesModule.INSTANCE,
+            EnderIOModule.INSTANCE,
             BeesModule.INSTANCE,
             LogsModule.INSTANCE,
             BackupsModule.INSTANCE,
