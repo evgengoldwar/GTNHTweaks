@@ -16,6 +16,8 @@ import gtnhtweaks.core.ModuleManager;
     version = Tags.VERSION,
     name = "GTNHTweaks",
     acceptedMinecraftVersions = "[1.7.10]",
+    // any version on the other side, or none: a client can update the mod without the server, and the other way
+    acceptableRemoteVersions = "*",
     guiFactory = "gtnhtweaks.client.GuiFactory")
 public class GTNHTweaks {
 
