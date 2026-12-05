@@ -35,6 +35,7 @@ import gtnhtweaks.modules.menus.MenusModule;
 import gtnhtweaks.modules.minecraft.MinecraftModule;
 import gtnhtweaks.modules.minecraft.MinecraftServerModule;
 import gtnhtweaks.modules.nei.NEIModule;
+import gtnhtweaks.modules.thaumcraft.ThaumcraftModule;
 import gtnhtweaks.modules.tinkers.TinkersModule;
 
 public final class ModuleManager {
@@ -56,6 +57,7 @@ public final class ModuleManager {
             NEIModule.INSTANCE,
             ChromaticTooltipsModule.INSTANCE,
             TinkersModule.INSTANCE,
+            ThaumcraftModule.INSTANCE,
             ExtraUtilitiesModule.INSTANCE,
             BeesModule.INSTANCE,
             LogsModule.INSTANCE,
