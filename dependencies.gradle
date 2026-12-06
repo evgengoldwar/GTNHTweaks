@@ -50,8 +50,12 @@ dependencies {
     // loaded in the dev client (runClient), where GregTech adds its bees to it, to test the bees of an addon too
     compileOnly("com.github.GTNewHorizons:ForestryMC:4.11.39:dev") { transitive = false }
     runtimeOnlyNonPublishable("com.github.GTNewHorizons:ForestryMC:4.11.39:dev")
-    // Thaumcraft and TC4 Tweaks are optional: only loaded in the dev client (runClient) to test the bigger
-    // Thaumonomicon of the thaumcraft module, which finds them by reflection. Baubles comes with GregTech
-    runtimeOnlyNonPublishable("thaumcraft:Thaumcraft:1.7.10-4.2.3.5:dev")
+    // Thaumcraft is optional: compiled against for the research solver of the thaumcraft module, whose classes are
+    // only loaded with it, and loaded in the dev client (runClient). TC4 Tweaks, found by reflection for the bigger
+    // Thaumonomicon, and Thaumcraft Research Tweaks, whose research table gets the solve button, are only loaded in
+    // the dev client. Baubles comes with GregTech, Forgelin is the Kotlin of Thaumcraft Research Tweaks
+    devOnlyNonPublishable("thaumcraft:Thaumcraft:1.7.10-4.2.3.5:dev")
     runtimeOnlyNonPublishable(rfg.deobf("curse.maven:tc4tweaks-431297:6929888"))
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:thaumcraft-research-tweaks:1.5.0:dev")
+    runtimeOnlyNonPublishable("com.github.GTNewHorizons:Forgelin:2.0.3-GTNH")
 }

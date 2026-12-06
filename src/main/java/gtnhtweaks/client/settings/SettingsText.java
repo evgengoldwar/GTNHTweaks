@@ -706,7 +706,7 @@ final class SettingsText {
         set("durationMs", "Duration", "How long one chunk takes to appear, in milliseconds.", Restart.NONE);
         set("distance", "Distance", "How far a chunk moves while it appears, in blocks.", Restart.NONE);
 
-        module("thaumcraft", "Thaumcraft", "Tweaks of Thaumcraft: a bigger Thaumonomicon.");
+        module("thaumcraft", "Thaumcraft", "Tweaks of Thaumcraft: a bigger Thaumonomicon and a research solver.");
         tab("thaumonomicon", "Thaumonomicon", "The research book. Its size needs TC4 Tweaks, which is in GTNH.");
         set(
             "biggerBook",
@@ -726,6 +726,22 @@ final class SettingsText {
             "Smooth pictures",
             "The enlarged pictures behind the research tree are smooth instead of blocky.",
             Restart.NONE);
+        tab(
+            "researchSolver",
+            "Research Solver",
+            "A button of the research table that solves the notes. Right click on it for its settings.");
+        set("solveButton", "Solve button", "Show the button right of the question mark.", Restart.NONE);
+        set(
+            "preferAbundant",
+            "Prefer abundant aspects",
+            "Among chains of the same length, take the aspects you have more of.",
+            Restart.NONE);
+        set(
+            "createCompounds",
+            "Make compound aspects",
+            "Make the compound aspects you have none of from the ones they are made of. Off: tell what is missing.",
+            Restart.NONE);
+        set("useBonusAspects", "Use bonus aspects", "Also use the bonus aspects of the research table.", Restart.NONE);
 
         module("enderio", "EnderIO", "Tweaks of EnderIO.");
         tab("inventoryPanel", "Inventory Panel", "The Inventory Panel of EnderIO.");
