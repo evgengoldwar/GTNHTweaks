@@ -189,6 +189,17 @@ public final class HandAnimator {
         float now = ticks + partialTicks;
         float frameSeconds = frameSeconds();
 
+        // an item held upright in the fist; blocks stay as they are, an empty hand has nothing to hold
+        ItemKind heldKind = ItemKind.of(held);
+        if (HandsModule.upright && heldKind != ItemKind.EMPTY && heldKind != ItemKind.BLOCK) {
+            out.x += HandsModule.holdX;
+            out.y += HandsModule.holdY;
+            out.z += HandsModule.holdZ;
+            out.pitch += HandsModule.holdPitch;
+            out.yaw += HandsModule.holdYaw;
+            out.roll += HandsModule.holdRoll;
+        }
+
         // the swing of the combo
         if (clip != null && HandsModule.attackCombos) {
             float time = (now - clipStart) / clip.ticks;

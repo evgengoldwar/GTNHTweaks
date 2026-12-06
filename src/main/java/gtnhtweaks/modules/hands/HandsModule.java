@@ -20,10 +20,17 @@ public final class HandsModule extends TweakModule {
 
     public static final HandsModule INSTANCE = new HandsModule();
 
+    private static final String CATEGORY_HOLD = "hold";
     private static final String CATEGORY_SWITCHING = "switching";
     private static final String CATEGORY_ACTIONS = "actions";
     private static final String CATEGORY_SWAY = "sway";
     private static final String CATEGORY_EXTRAS = "extras";
+
+    public static boolean upright = true;
+    public static float holdPitch = -5, holdYaw = 0, holdRoll = -30;
+    public static float holdX = -0.03F, holdY = 0.02F, holdZ = 0;
+    public static boolean showArm = true;
+    public static float armX = -0.08F, armY = 0.08F, armZ = 0;
 
     public static boolean itemSwitching = true;
     public static int itemSwitchSpeed = 100;
@@ -60,6 +67,32 @@ public final class HandsModule extends TweakModule {
 
     @Override
     protected void loadConfig(Configuration config) {
+        config.addCustomCategoryComment(
+            CATEGORY_HOLD,
+            "How the hand holds the item. Offsets are in hundredths of a block, turns in degrees, around the grip");
+        upright = config.getBoolean(
+            "upright",
+            CATEGORY_HOLD,
+            upright,
+            "Hold tools, weapons and other items upright in the fist instead of the slanted hold of vanilla");
+        holdPitch = config.getInt("pitch", CATEGORY_HOLD, -5, -90, 90, "Tip of the upright item forward (-) or back");
+        holdYaw = config.getInt("yaw", CATEGORY_HOLD, 0, -90, 90, "Turn of the upright item to the left (+) or right");
+        holdRoll = config
+            .getInt("roll", CATEGORY_HOLD, -30, -90, 90, "Tilt of the upright item to the left (+) or right");
+        holdX = config.getInt("x", CATEGORY_HOLD, -3, -50, 50, "Shift of the upright item to the right (+)") / 100F;
+        holdY = config.getInt("y", CATEGORY_HOLD, 2, -50, 50, "Shift of the upright item up (+)") / 100F;
+        holdZ = config.getInt("z", CATEGORY_HOLD, 0, -50, 50, "Shift of the upright item toward the eyes (+)") / 100F;
+        showArm = config.getBoolean(
+            "showArm",
+            CATEGORY_HOLD,
+            showArm,
+            "Draw the arm under a held item too, as with an empty hand, so the item is held in a visible fist");
+        armX = config.getInt("armX", CATEGORY_HOLD, -8, -50, 50, "Shift of the arm under an item to the right (+)")
+            / 100F;
+        armY = config.getInt("armY", CATEGORY_HOLD, 8, -50, 50, "Shift of the arm under an item up (+)") / 100F;
+        armZ = config.getInt("armZ", CATEGORY_HOLD, 0, -50, 50, "Shift of the arm under an item toward the eyes (+)")
+            / 100F;
+
         config.addCustomCategoryComment(
             CATEGORY_SWITCHING,
             "Switching the held item: the old one goes down and away, the next one comes up with a small overshoot");
@@ -100,15 +133,15 @@ public final class HandsModule extends TweakModule {
             "Eating and drinking bring the item to the mouth, chew or tilt it, and take it back");
 
         config.addCustomCategoryComment(CATEGORY_SWAY, "The hands move with the body, in percent; 0 turns one off");
-        walkSway = config.getInt(
-            "walk",
+        walkSway = config
+            .getInt("walk", CATEGORY_SWAY, walkSway, 0, 200, "The hand swings with the steps, more when sprinting");
+        cameraSway = config.getInt(
+            "camera",
             CATEGORY_SWAY,
-            walkSway,
+            cameraSway,
             0,
             200,
-            "The hand swings with the steps, more when sprinting");
-        cameraSway = config
-            .getInt("camera", CATEGORY_SWAY, cameraSway, 0, 200, "The hand lags behind a turn of the view and catches up");
+            "The hand lags behind a turn of the view and catches up");
         idleSway = config.getInt("idle", CATEGORY_SWAY, idleSway, 0, 200, "The hand breathes a little when standing");
         landing = config
             .getBoolean("landing", CATEGORY_SWAY, landing, "The hand dips when landing after a fall, more the deeper");
@@ -123,7 +156,8 @@ public final class HandsModule extends TweakModule {
             "inspect",
             CATEGORY_EXTRAS,
             inspect,
-            "A key, I by default and changed in the controls, turns the held item before the eyes to look at it");
+            "A key, I by default and changed in the controls, turns the held item before the eyes to look at it, "
+                + "lowers it and brings it back");
         pendulum = config.getBoolean(
             "pendulum",
             CATEGORY_EXTRAS,

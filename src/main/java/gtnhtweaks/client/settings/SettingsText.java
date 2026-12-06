@@ -745,6 +745,18 @@ final class SettingsText {
             "hands",
             "Hand Animations",
             "Animations of the hands in first person: combos, digging, eating, switching, sway and more.");
+        tab("hold", "Hold", "How the hand holds the item. Offsets in hundredths of a block, turns in degrees.");
+        set("upright", "Upright hold", "Tools, weapons and other items upright in the fist.", Restart.NONE);
+        set("pitch", "Tip", "Tip of the item forward (-) or back.", Restart.NONE);
+        set("yaw", "Turn", "Turn of the item to the left (+) or right.", Restart.NONE);
+        set("roll", "Tilt", "Tilt of the item to the left (+) or right.", Restart.NONE);
+        set("x", "Shift right", "Shift of the item to the right (+).", Restart.NONE);
+        set("y", "Shift up", "Shift of the item up (+).", Restart.NONE);
+        set("z", "Shift back", "Shift of the item toward the eyes (+).", Restart.NONE);
+        set("showArm", "Arm under the item", "Draw the arm under a held item, so it is held in a fist.", Restart.NONE);
+        set("armX", "Arm right", "Shift of the arm under an item to the right (+).", Restart.NONE);
+        set("armY", "Arm up", "Shift of the arm under an item up (+).", Restart.NONE);
+        set("armZ", "Arm back", "Shift of the arm under an item toward the eyes (+).", Restart.NONE);
         tab("switching", "Switching", "The old item goes down and away, the next one comes up and settles.");
         set("enabled", "Animate switching", "Animate switching the held item.", Restart.NONE);
         set("speed", "Speed", "In percent: 100 keeps the timing of vanilla, about 0.3 seconds.", Restart.NONE);

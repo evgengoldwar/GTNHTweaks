@@ -3,9 +3,14 @@ package gtnhtweaks.mixins.early.hands;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityClientPlayerMP;
 import net.minecraft.client.renderer.ItemRenderer;
+import net.minecraft.client.renderer.entity.Render;
+import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.client.renderer.entity.RenderPlayer;
+import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -25,7 +30,7 @@ import gtnhtweaks.modules.hands.client.Pose;
  * The animations of the hands in first person, in the renderers of vanilla and Forge, which keep their swing, use and
  * multipass rendering: one pose is added around the grip after the lag of the camera and before the map, item and
  * empty hand. In the main hand the swing and the eating of vanilla are left out of the frame while the module draws
- * them, and put back after.
+ * them, and put back after. With an item in the main hand the arm is drawn under it too, as with an empty hand.
  */
 @Mixin(ItemRenderer.class)
 public class MixinItemRenderer_Hands {
@@ -140,6 +145,32 @@ public class MixinItemRenderer_Hands {
         GL11.glTranslatef(-0.56F, 0.52F, 0.72F);
     }
 
+    /**
+     * The arm as vanilla draws an empty hand, without its swing, moved so its fist is at the grip of the item: inside
+     * the pose of the hand, so it follows every animation.
+     */
+    @Unique
+    private void gtnhtweaks$drawArm(EntityClientPlayerMP player) {
+        Render render = RenderManager.instance.getEntityRenderObject(player);
+        if (!(render instanceof RenderPlayer)) return;
+        GL11.glPushMatrix();
+        GL11.glColor4f(1F, 1F, 1F, 1F);
+        GL11.glTranslatef(0.64F + HandsModule.armX, -0.6F + HandsModule.armY, -0.72F + HandsModule.armZ);
+        GL11.glRotatef(45F, 0F, 1F, 0F);
+        GL11.glEnable(GL12.GL_RESCALE_NORMAL);
+        Minecraft.getMinecraft()
+            .getTextureManager()
+            .bindTexture(player.getLocationSkin());
+        GL11.glTranslatef(-1F, 3.6F, 3.5F);
+        GL11.glRotatef(120F, 0F, 0F, 1F);
+        GL11.glRotatef(200F, 1F, 0F, 0F);
+        GL11.glRotatef(-135F, 0F, 1F, 0F);
+        GL11.glTranslatef(5.6F, 0F, 0F);
+        ((RenderPlayer) render).renderFirstPersonArm(player);
+        GL11.glDisable(GL12.GL_RESCALE_NORMAL);
+        GL11.glPopMatrix();
+    }
+
     /** Restore before RETURN hooks such as Backhand render the other hand. */
     @Inject(
         method = "renderItemInFirstPerson",
@@ -149,6 +180,11 @@ public class MixinItemRenderer_Hands {
         require = 1)
     private void gtnhtweaks$end(float partialTicks, CallbackInfo ci) {
         EntityClientPlayerMP player = Minecraft.getMinecraft().thePlayer;
+        if (HandsModule.showArm && player != null
+            && itemToRender != null
+            && itemToRender.getItem() != Items.filled_map
+            && !player.isInvisible()
+            && gtnhtweaks$isMainHand()) gtnhtweaks$drawArm(player);
         if (gtnhtweaks$swingSaved && player != null) {
             player.swingProgress = gtnhtweaks$swing;
             player.prevSwingProgress = gtnhtweaks$prevSwing;
