@@ -25,6 +25,7 @@ public final class HandsModule extends TweakModule {
     private static final String CATEGORY_ACTIONS = "actions";
     private static final String CATEGORY_SWAY = "sway";
     private static final String CATEGORY_EXTRAS = "extras";
+    private static final String CATEGORY_LANTERN = "lantern";
 
     public static boolean upright = true;
     public static float holdPitch = -5, holdYaw = 0, holdRoll = -30;
@@ -51,6 +52,11 @@ public final class HandsModule extends TweakModule {
     public static boolean pendulum = true;
     /** Parts of the registry names of the items that hang from the hand and swing. */
     public static List<String> pendulumItems = new ArrayList<>();
+
+    public static boolean offhandLantern = true;
+    public static float lanternX, lanternY = -0.1F, lanternZ;
+    public static float lanternSize = 0.85F;
+    public static float lanternSwing = 1F;
 
     private HandsModule() {
         super(
@@ -173,6 +179,22 @@ public final class HandsModule extends TweakModule {
                 .toLowerCase(Locale.ROOT);
             if (!trimmed.isEmpty()) pendulumItems.add(trimmed);
         }
+
+        config.addCustomCategoryComment(
+            CATEGORY_LANTERN,
+            "The lantern of Et Futurum Requiem in the off hand of Backhand, as in Punchy!");
+        offhandLantern = config.getBoolean(
+            "enabled",
+            CATEGORY_LANTERN,
+            true,
+            "The left arm comes in from the bottom left corner and the lantern hangs from the fist, swinging");
+        lanternX = config.getInt("x", CATEGORY_LANTERN, 0, -50, 50, "Shift of the arm toward the left edge (+)") / 100F;
+        lanternY = config.getInt("y", CATEGORY_LANTERN, -10, -50, 50, "Shift of the arm up (+)") / 100F;
+        lanternZ = config.getInt("z", CATEGORY_LANTERN, 0, -50, 50, "Shift of the arm toward the eyes (+)") / 100F;
+        lanternSize = config.getInt("size", CATEGORY_LANTERN, 85, 25, 200, "Size of the lantern, in percent") / 100F;
+        lanternSwing = config
+            .getInt("swing", CATEGORY_LANTERN, 100, 0, 300, "How far the lantern swings, in percent; 0 hangs it still")
+            / 100F;
     }
 
     @Override

@@ -792,6 +792,17 @@ final class SettingsText {
             "Hanging item names",
             "Parts of the registry names of the items that swing.",
             Restart.NONE);
+        tab("lantern", "Lantern", "The lantern of Et Futurum in the off hand of Backhand, as in Punchy!");
+        set(
+            "enabled",
+            "Lantern in the left hand",
+            "The left arm comes in from the corner, the lantern hangs from the fist and swings.",
+            Restart.NONE);
+        set("x", "Shift to the edge", "Shift of the arm toward the left edge of the screen (+).", Restart.NONE);
+        set("y", "Shift up", "Shift of the arm up (+).", Restart.NONE);
+        set("z", "Shift back", "Shift of the arm toward the eyes (+).", Restart.NONE);
+        set("size", "Size", "Size of the lantern, in percent.", Restart.NONE);
+        set("swing", "Swing", "How far the lantern swings, in percent; 0 hangs it still.", Restart.NONE);
 
         module("debug", "Developer Tools", "Tools for the makers of mods and modpacks.");
         tab("guiInfo", "Screen Info", "What the open screen is.");

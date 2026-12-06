@@ -24,6 +24,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import gtnhtweaks.modules.hands.HandsModule;
 import gtnhtweaks.modules.hands.client.HandAnimator;
 import gtnhtweaks.modules.hands.client.ItemSwitchMotion;
+import gtnhtweaks.modules.hands.client.OffhandLantern;
 import gtnhtweaks.modules.hands.client.Pose;
 
 /**
@@ -89,6 +90,19 @@ public class MixinItemRenderer_Hands {
         gtnhtweaks$switchActive = !gtnhtweaks$switchPose.isRest();
         // Suppress vanilla's vertical lowering in all three branches: item, empty hand and map.
         return 1F;
+    }
+
+    /**
+     * The lantern of Et Futurum in the off hand of Backhand is drawn whole by {@link OffhandLantern}, as in Punchy!. If
+     * Et Futurum's own held lantern pose took the stack first, the stack is null here and its pose is kept.
+     */
+    @Inject(method = "renderItemInFirstPerson", at = @At("HEAD"), cancellable = true, require = 1)
+    private void gtnhtweaks$offhandLantern(float partialTicks, CallbackInfo ci) {
+        if (!HandsModule.offhandLantern || gtnhtweaks$isMainHand() || !OffhandLantern.isLantern(itemToRender)) return;
+        EntityClientPlayerMP player = Minecraft.getMinecraft().thePlayer;
+        if (player == null || player.isInvisible()) return;
+        float equip = prevEquippedProgress + (equippedProgress - prevEquippedProgress) * partialTicks;
+        if (OffhandLantern.render(player, itemToRender, partialTicks, equip)) ci.cancel();
     }
 
     @Unique
