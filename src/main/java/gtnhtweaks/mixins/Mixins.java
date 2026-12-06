@@ -10,6 +10,7 @@ import gtnhtweaks.modules.chunkreveal.ChunkRevealModule;
 import gtnhtweaks.modules.debug.DebugModule;
 import gtnhtweaks.modules.enderio.EnderIOModule;
 import gtnhtweaks.modules.gregtech.GregTechModule;
+import gtnhtweaks.modules.hands.HandsModule;
 import gtnhtweaks.modules.itemphysics.ItemPhysicsModule;
 import gtnhtweaks.modules.loadingscreen.LoadingScreenModule;
 import gtnhtweaks.modules.logs.LogsModule;
@@ -69,9 +70,6 @@ public enum Mixins implements IMixins {
     MINECRAFT_MAID_ARMOR(new MixinBuilder("Maid armor appearance by item name").setPhase(Phase.EARLY)
         .setApplyIf(MinecraftModule.INSTANCE::isEnabled)
         .addClientMixins("minecraft.MixinRenderPlayer_MaidArmor")),
-    MINECRAFT_ITEM_SWITCHING(new MixinBuilder("Smooth first-person item switching").setPhase(Phase.EARLY)
-        .setApplyIf(MinecraftModule.INSTANCE::isEnabled)
-        .addClientMixins("minecraft.MixinItemRenderer_ItemSwitching")),
     MINECRAFT_DROP_SWING(new MixinBuilder("Swing of the hand when throwing an item").setPhase(Phase.EARLY)
         .setApplyIf(() -> MinecraftModule.INSTANCE.isEnabled() && MinecraftModule.dropSwing)
         .addClientMixins("minecraft.MixinEntityPlayer_DropSwing", "minecraft.MixinEntityClientPlayerMP_DropSwing")),
@@ -129,6 +127,11 @@ public enum Mixins implements IMixins {
             "chunkreveal.MixinRenderGlobal_ChunkReveal",
             "chunkreveal.MixinShaderLoader_ChunkReveal",
             "chunkreveal.MixinDefaultChunkShaderInterface_ChunkReveal")),
+
+    // Hands module
+    HANDS(new MixinBuilder("Animations of the hands in first person").setPhase(Phase.EARLY)
+        .setApplyIf(HandsModule.INSTANCE::isEnabled)
+        .addClientMixins("hands.MixinItemRenderer_Hands", "hands.AccessorEntityPlayer_Hands")),
 
     // Item physics module
     ITEM_PHYSICS(new MixinBuilder("Dropped items lie on the ground and tumble when they fall").setPhase(Phase.EARLY)

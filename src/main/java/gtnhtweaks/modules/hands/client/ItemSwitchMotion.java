@@ -1,15 +1,18 @@
-package gtnhtweaks.modules.minecraft.client;
+package gtnhtweaks.modules.hands.client;
 
-/** A wrist-led change of grip, with different outgoing and incoming paths, rather than a vertical equip bob. */
+/**
+ * The switch of the held item: the old one dips a little, then goes down and away with a turn; the next one comes up
+ * from below on the other side, overshoots its place a little and settles, rather than the vertical bob of vanilla.
+ */
 public final class ItemSwitchMotion {
 
     private static final float CHANGE = 0.4F;
     // Phase, camera-space translation, then wrist pitch, yaw and roll in degrees.
-    // Both items meet below the screen at CHANGE. The incoming item sweeps left and briefly overshoots its rest pose.
-    private static final float[][] KEYS = { { 0F, 0F, 0F, 0F, 0F, 0F, 0F },
-        { 0.18F, 0.10F, -0.12F, 0.04F, 22F, -10F, -20F }, { CHANGE, 0.20F, -1.65F, 0.10F, 95F, -35F, -80F },
-        { 0.58F, -0.42F, -1.25F, 0.06F, 55F, 20F, -65F }, { 0.80F, -0.12F, 0.06F, -0.03F, -12F, 8F, 12F },
-        { 1F, 0F, 0F, 0F, 0F, 0F, 0F } };
+    // Both items meet below the screen at CHANGE: the outgoing one leaves down and to the right turned up, the
+    // incoming one rises turned the other way and overshoots before it rests.
+    private static final float[][] KEYS = { { 0F, 0F, 0F, 0F, 0F, 0F, 0F }, { 0.12F, 0.02F, 0.05F, 0F, -10F, 0F, 5F },
+        { CHANGE, 0.25F, -1.45F, 0.10F, 70F, -15F, -30F }, { 0.55F, 0.35F, -1.10F, 0.05F, -50F, 35F, 25F },
+        { 0.80F, -0.02F, 0.07F, -0.02F, 8F, -6F, -4F }, { 1F, 0F, 0F, 0F, 0F, 0F, 0F } };
 
     /** Reused by each ItemRenderer, including the offhand renderer. */
     public static final class Pose {

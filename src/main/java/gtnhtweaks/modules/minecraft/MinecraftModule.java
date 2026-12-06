@@ -34,7 +34,6 @@ public final class MinecraftModule extends TweakModule {
     public static final String CATEGORY_CHAT = "chat";
     public static final String CATEGORY_PLAYER = "player";
     public static final String CATEGORY_MAID_ARMOR = "maidArmor";
-    public static final String CATEGORY_ITEM_SWITCHING = "itemSwitching";
     public static final String CATEGORY_INVENTORY = "inventory";
     public static final String CATEGORY_BACKGROUND = "screenBackground";
     public static final String CATEGORY_SPLASHES = "waterSplashes";
@@ -106,11 +105,6 @@ public final class MinecraftModule extends TweakModule {
     /** Only the player renderer uses this; armor items and their properties never change. */
     public static boolean maidArmor = true;
     public static MaidStyle maidStyle = MaidStyle.COMBAT;
-
-    /** Smooth first-person equip motion; the inventory and server-side item selection stay unchanged. */
-    public static boolean itemSwitching = true;
-    public static int itemSwitchSpeed = 100;
-    public static int itemSwitchStrength = 100;
 
     /** The item of a slot squeezes and springs back when the mouse comes onto it. */
     public static boolean hoverBounce = true;
@@ -300,25 +294,8 @@ public final class MinecraftModule extends TweakModule {
             maidStyle = MaidStyle.COMBAT;
         }
 
-        itemSwitching = config.getBoolean(
-            "enabled",
-            CATEGORY_ITEM_SWITCHING,
-            itemSwitching,
-            "Flick the wrist down and bring the next item back along a separate curved path. Client side only");
-        itemSwitchSpeed = config.getInt(
-            "speed",
-            CATEGORY_ITEM_SWITCHING,
-            itemSwitchSpeed,
-            50,
-            200,
-            "Speed of the equip animation in percent. 100 keeps vanilla timing, about 0.3 seconds for a full switch");
-        itemSwitchStrength = config.getInt(
-            "strength",
-            CATEGORY_ITEM_SWITCHING,
-            itemSwitchStrength,
-            0,
-            200,
-            "Strength of the wrist turn and curved motion in percent. 0 restores the vanilla equip animation");
+        // the item switching moved to the hands module
+        if (config.hasCategory("itemswitching")) config.removeCategory(config.getCategory("itemswitching"));
 
         hoverBounce = config.getBoolean(
             "hoverBounce",

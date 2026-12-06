@@ -239,7 +239,13 @@ public final class ResearchSolver {
             for (int next : board.neighbours[cell]) {
                 if (aspects[next] >= 0 || onChain(parent, state, next)) continue;
                 for (int nextAspect : relatedList[aspect]) {
-                    relax(queue, dist, parent, next * aspectCount + nextAspect, top[0] + weight(nextAspect, used), state);
+                    relax(
+                        queue,
+                        dist,
+                        parent,
+                        next * aspectCount + nextAspect,
+                        top[0] + weight(nextAspect, used),
+                        state);
                 }
             }
         }

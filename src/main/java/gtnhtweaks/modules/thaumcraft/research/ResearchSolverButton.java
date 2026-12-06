@@ -63,7 +63,8 @@ public final class ResearchSolverButton {
     private static TileResearchTable table(GuiScreen gui) {
         if (!(gui instanceof GuiContainer)) return null;
         for (Object slot : ((GuiContainer) gui).inventorySlots.inventorySlots) {
-            if (((Slot) slot).inventory instanceof TileResearchTable) return (TileResearchTable) ((Slot) slot).inventory;
+            if (((Slot) slot).inventory instanceof TileResearchTable)
+                return (TileResearchTable) ((Slot) slot).inventory;
         }
         return null;
     }
@@ -166,10 +167,8 @@ public final class ResearchSolverButton {
 
     private static List<?> buttonList(GuiScreen gui) {
         try {
-            if (buttonListField == null) buttonListField = ReflectionHelper.findField(
-                GuiScreen.class,
-                "buttonList",
-                "field_146292_n");
+            if (buttonListField == null)
+                buttonListField = ReflectionHelper.findField(GuiScreen.class, "buttonList", "field_146292_n");
             return (List<?>) buttonListField.get(gui);
         } catch (IllegalAccessException | RuntimeException e) {
             return new ArrayList<>();

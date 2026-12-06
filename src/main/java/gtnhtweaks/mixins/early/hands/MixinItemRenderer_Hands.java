@@ -1,0 +1,164 @@
+package gtnhtweaks.mixins.early.hands;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.EntityClientPlayerMP;
+import net.minecraft.client.renderer.ItemRenderer;
+import net.minecraft.item.ItemStack;
+
+import org.lwjgl.opengl.GL11;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import gtnhtweaks.modules.hands.HandsModule;
+import gtnhtweaks.modules.hands.client.HandAnimator;
+import gtnhtweaks.modules.hands.client.ItemSwitchMotion;
+import gtnhtweaks.modules.hands.client.Pose;
+
+/**
+ * The animations of the hands in first person, in the renderers of vanilla and Forge, which keep their swing, use and
+ * multipass rendering: one pose is added around the grip after the lag of the camera and before the map, item and
+ * empty hand. In the main hand the swing and the eating of vanilla are left out of the frame while the module draws
+ * them, and put back after.
+ */
+@Mixin(ItemRenderer.class)
+public class MixinItemRenderer_Hands {
+
+    @Shadow
+    private float equippedProgress;
+    @Shadow
+    private float prevEquippedProgress;
+    @Shadow
+    private ItemStack itemToRender;
+
+    // Per renderer, so Backhand's second ItemRenderer has its own switch and matrix scope.
+    @Unique
+    private final ItemSwitchMotion.Pose gtnhtweaks$switchPose = new ItemSwitchMotion.Pose();
+    @Unique
+    private final ItemSwitchMotion.Transition gtnhtweaks$switchTransition = new ItemSwitchMotion.Transition();
+    @Unique
+    private final Pose gtnhtweaks$pose = new Pose();
+    @Unique
+    private boolean gtnhtweaks$switchActive;
+    @Unique
+    private boolean gtnhtweaks$matrix;
+    @Unique
+    private boolean gtnhtweaks$swingSaved, gtnhtweaks$useSaved;
+    @Unique
+    private float gtnhtweaks$swing, gtnhtweaks$prevSwing;
+    @Unique
+    private int gtnhtweaks$useCount;
+
+    @Unique
+    private static boolean gtnhtweaks$animateSwitch() {
+        return HandsModule.itemSwitching && HandsModule.itemSwitchStrength > 0;
+    }
+
+    @ModifyConstant(method = "updateEquippedItem", constant = @Constant(floatValue = 0.4F), require = 1)
+    private float gtnhtweaks$equipSpeed(float vanilla) {
+        return gtnhtweaks$animateSwitch() ? ItemSwitchMotion.step(HandsModule.itemSwitchSpeed) : vanilla;
+    }
+
+    @Inject(method = "updateEquippedItem", at = @At("RETURN"), require = 1)
+    private void gtnhtweaks$trackSwitch(CallbackInfo ci) {
+        if (gtnhtweaks$animateSwitch()) {
+            gtnhtweaks$switchTransition.tick(prevEquippedProgress, equippedProgress);
+        } else {
+            gtnhtweaks$switchTransition.reset();
+        }
+    }
+
+    /** Local 2 is the interpolated equip progress, immediately after the partialTicks argument. */
+    @ModifyVariable(method = "renderItemInFirstPerson", at = @At(value = "STORE", ordinal = 0), index = 2, require = 1)
+    private float gtnhtweaks$replaceEquip(float progress, float partialTicks) {
+        gtnhtweaks$switchActive = false;
+        if (!gtnhtweaks$animateSwitch()) return progress;
+        gtnhtweaks$switchTransition
+            .sample(progress, partialTicks, HandsModule.itemSwitchStrength, gtnhtweaks$switchPose);
+        gtnhtweaks$switchActive = !gtnhtweaks$switchPose.isRest();
+        // Suppress vanilla's vertical lowering in all three branches: item, empty hand and map.
+        return 1F;
+    }
+
+    @Unique
+    private boolean gtnhtweaks$isMainHand() {
+        Minecraft mc = Minecraft.getMinecraft();
+        return mc.entityRenderer != null && mc.entityRenderer.itemRenderer == (Object) this;
+    }
+
+    /** After camera lag, before any map, item or empty-hand branch; no dependency on GL call redirects. */
+    @Inject(
+        method = "renderItemInFirstPerson",
+        at = @At(
+            value = "FIELD",
+            target = "Lnet/minecraft/client/renderer/ItemRenderer;itemToRender:Lnet/minecraft/item/ItemStack;",
+            ordinal = 0),
+        require = 1)
+    private void gtnhtweaks$begin(float partialTicks, CallbackInfo ci) {
+        Pose pose = gtnhtweaks$pose.clear();
+        if (gtnhtweaks$switchActive) {
+            ItemSwitchMotion.Pose sw = gtnhtweaks$switchPose;
+            pose.x += sw.x;
+            pose.y += sw.y;
+            pose.z += sw.z;
+            pose.pitch += sw.pitch;
+            pose.yaw += sw.yaw;
+            pose.roll += sw.roll;
+        }
+        EntityClientPlayerMP player = Minecraft.getMinecraft().thePlayer;
+        if (player != null && gtnhtweaks$isMainHand()) {
+            HandAnimator animator = HandAnimator.INSTANCE;
+            animator.pose(partialTicks, itemToRender, pose);
+            if (animator.replacesSwing()) {
+                gtnhtweaks$swing = player.swingProgress;
+                gtnhtweaks$prevSwing = player.prevSwingProgress;
+                player.swingProgress = player.prevSwingProgress = 0;
+                gtnhtweaks$swingSaved = true;
+            }
+            if (animator.replacesEating()) {
+                AccessorEntityPlayer_Hands use = (AccessorEntityPlayer_Hands) player;
+                gtnhtweaks$useCount = use.gtnhtweaks$getItemInUseCount();
+                use.gtnhtweaks$setItemInUseCount(0);
+                gtnhtweaks$useSaved = true;
+            }
+        }
+        gtnhtweaks$matrix = !pose.isRest();
+        if (!gtnhtweaks$matrix) return;
+        GL11.glPushMatrix();
+        GL11.glTranslatef(pose.x, pose.y, pose.z);
+        // Turn around the grip at vanilla's held-item origin, not around the camera.
+        GL11.glTranslatef(0.56F, -0.52F, -0.72F);
+        GL11.glRotatef(pose.roll, 0F, 0F, 1F);
+        GL11.glRotatef(pose.yaw, 0F, 1F, 0F);
+        GL11.glRotatef(pose.pitch, 1F, 0F, 0F);
+        GL11.glTranslatef(-0.56F, 0.52F, 0.72F);
+    }
+
+    /** Restore before RETURN hooks such as Backhand render the other hand. */
+    @Inject(
+        method = "renderItemInFirstPerson",
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/RenderHelper;disableStandardItemLighting()V"),
+        require = 1)
+    private void gtnhtweaks$end(float partialTicks, CallbackInfo ci) {
+        EntityClientPlayerMP player = Minecraft.getMinecraft().thePlayer;
+        if (gtnhtweaks$swingSaved && player != null) {
+            player.swingProgress = gtnhtweaks$swing;
+            player.prevSwingProgress = gtnhtweaks$prevSwing;
+        }
+        if (gtnhtweaks$useSaved && player != null) {
+            ((AccessorEntityPlayer_Hands) player).gtnhtweaks$setItemInUseCount(gtnhtweaks$useCount);
+        }
+        gtnhtweaks$swingSaved = gtnhtweaks$useSaved = false;
+        if (!gtnhtweaks$matrix) return;
+        GL11.glPopMatrix();
+        gtnhtweaks$matrix = false;
+    }
+}

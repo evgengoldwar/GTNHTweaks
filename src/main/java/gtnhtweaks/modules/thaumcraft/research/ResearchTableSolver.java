@@ -140,15 +140,15 @@ public final class ResearchTableSolver {
         if (maker.hasMissing()) {
             List<String> missing = new ArrayList<>();
             for (int i = 0; i < count; i++) {
-                if (maker.missing[i] > 0) missing.add(aspects.get(i)
-                    .getName() + " x" + maker.missing[i]);
+                if (maker.missing[i] > 0) missing.add(
+                    aspects.get(i)
+                        .getName() + " x"
+                        + maker.missing[i]);
             }
             return new Outcome(true, "Not enough aspects. Missing: " + String.join(", ", missing));
         }
         if (solution.writes.size() > ink) {
-            return new Outcome(
-                true,
-                "Not enough ink: " + solution.writes.size() + " aspects to write, ink for " + ink);
+            return new Outcome(true, "Not enough ink: " + solution.writes.size() + " aspects to write, ink for " + ink);
         }
 
         // the same packets as by hand: the combinations first, then the writes, the server handles them in order

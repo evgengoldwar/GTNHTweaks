@@ -28,6 +28,7 @@ import gtnhtweaks.modules.debug.DebugModule;
 import gtnhtweaks.modules.enderio.EnderIOModule;
 import gtnhtweaks.modules.extrautilities.ExtraUtilitiesModule;
 import gtnhtweaks.modules.gregtech.GregTechModule;
+import gtnhtweaks.modules.hands.HandsModule;
 import gtnhtweaks.modules.itemphysics.ItemPhysicsModule;
 import gtnhtweaks.modules.loadingscreen.LoadingScreenModule;
 import gtnhtweaks.modules.logs.LogsModule;
@@ -52,6 +53,7 @@ public final class ModuleManager {
             ButtonsModule.INSTANCE,
             MinecraftModule.INSTANCE,
             MinecraftServerModule.INSTANCE,
+            HandsModule.INSTANCE,
             ItemPhysicsModule.INSTANCE,
             ChunkRevealModule.INSTANCE,
             GregTechModule.INSTANCE,
