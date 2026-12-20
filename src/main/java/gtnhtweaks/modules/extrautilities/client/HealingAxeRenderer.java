@@ -150,7 +150,9 @@ public final class HealingAxeRenderer implements IItemRenderer {
         }
         Entity entity = data.length > 1 && data[1] instanceof Entity ? (Entity) data[1] : null;
         boolean lantern = ExtraUtilitiesModule.companion == ExtraUtilitiesModule.Companion.LANTERN;
+        // the hand of the robot is a hand itself: no arm holds it
         boolean arm = type == ItemRenderType.EQUIPPED_FIRST_PERSON && ExtraUtilitiesModule.holdingArm
+            && ExtraUtilitiesModule.companion != ExtraUtilitiesModule.Companion.TERMINATOR
             && entity instanceof AbstractClientPlayer
             && !entity.isInvisible();
         boolean offhand = entity instanceof EntityPlayer && Backhand.isOffhand((EntityPlayer) entity, item);
@@ -275,6 +277,8 @@ public final class HealingAxeRenderer implements IItemRenderer {
                 return PeashooterModel.INSTANCE;
             case SUNFLOWER:
                 return SunflowerModel.INSTANCE;
+            case TERMINATOR:
+                return TerminatorHandModel.INSTANCE;
             default:
                 return PottedPlantModel.INSTANCE;
         }

@@ -80,8 +80,9 @@ public final class OffhandLantern {
                     drawModel = Class.forName(LANTERN_RENDERER)
                         .getMethod("drawLanternModel", RenderBlocks.class, Block.class, int.class);
                 } catch (ReflectiveOperationException | LinkageError e) {
-                    GTNHTweaks.LOG.info("The lantern model of Et Futurum Requiem was not found, the lantern in the "
-                        + "off hand is drawn by Backhand");
+                    GTNHTweaks.LOG.info(
+                        "The lantern model of Et Futurum Requiem was not found, the lantern in the "
+                            + "off hand is drawn by Backhand");
                 }
             }
         }
@@ -105,7 +106,11 @@ public final class OffhandLantern {
         float pitch = player.prevRotationPitch + (player.rotationPitch - player.prevRotationPitch) * partialTicks;
         GL11.glPushMatrix();
         GL11.glRotatef(pitch, 1F, 0F, 0F);
-        GL11.glRotatef(player.prevRotationYaw + (player.rotationYaw - player.prevRotationYaw) * partialTicks, 0F, 1F, 0F);
+        GL11.glRotatef(
+            player.prevRotationYaw + (player.rotationYaw - player.prevRotationYaw) * partialTicks,
+            0F,
+            1F,
+            0F);
         RenderHelper.enableStandardItemLighting();
         GL11.glPopMatrix();
         float armPitch = player.prevRenderArmPitch + (player.renderArmPitch - player.prevRenderArmPitch) * partialTicks;

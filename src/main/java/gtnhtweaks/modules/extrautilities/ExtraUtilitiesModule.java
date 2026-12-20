@@ -29,7 +29,9 @@ public final class ExtraUtilitiesModule extends TweakModule {
         /** A peashooter in the clay pot, shooting peas. */
         PEASHOOTER,
         /** A sunflower in the clay pot, making suns. */
-        SUNFLOWER
+        SUNFLOWER,
+        /** The steel hand of a robot from the future with a cigarette, lighting it now and then. */
+        TERMINATOR
     }
 
     public static Companion companion = Companion.PLANT;
@@ -53,19 +55,21 @@ public final class ExtraUtilitiesModule extends TweakModule {
         for (Companion c : Companion.values()) names[c.ordinal()] = c.name();
         try {
             companion = Companion.valueOf(
-                config
-                    .getString(
-                        "model",
-                        CATEGORY_HEALING_AXE,
-                        Companion.PLANT.name(),
-                        "PLANT: a clay pot with a plant that sways, its leaves falling and growing again.\n"
-                            + "AQUARIUM: a glass tank with a goldfish swimming round, seaweed and bubbles.\n"
-                            + "SLIME: a slime in a jar, hopping about and bumping the lid.\n"
-                            + "LANTERN: an iron lantern with a fire spirit in it, hanging from the hand and swinging "
-                            + "as you turn and walk.\n"
-                            + "PEASHOOTER: a peashooter in the clay pot, shooting a pea every few seconds.\n"
-                            + "SUNFLOWER: a sunflower in the clay pot, swaying its head and making a sun now and then",
-                        names)
+                config.getString(
+                    "model",
+                    CATEGORY_HEALING_AXE,
+                    Companion.PLANT.name(),
+                    "PLANT: a clay pot with a plant that sways, its leaves falling and growing again.\n"
+                        + "AQUARIUM: a glass tank with a goldfish swimming round, seaweed and bubbles.\n"
+                        + "SLIME: a slime in a jar, hopping about and bumping the lid.\n"
+                        + "LANTERN: an iron lantern with a fire spirit in it, hanging from the hand and swinging "
+                        + "as you turn and walk.\n"
+                        + "PEASHOOTER: a peashooter in the clay pot, shooting a pea every few seconds.\n"
+                        + "SUNFLOWER: a sunflower in the clay pot, swaying its head and making a sun now and then.\n"
+                        + "TERMINATOR: the steel hand of a robot from the future with a smouldering cigarette, "
+                        + "lighting it now and then from a flame in its thumb and letting out puffs of smoke; "
+                        + "it is a hand itself, so the arm of the player does not hold it",
+                    names)
                     .trim()
                     .toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
