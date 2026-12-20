@@ -67,7 +67,7 @@ public final class ExtraUtilitiesModule extends TweakModule {
                         + "PEASHOOTER: a peashooter in the clay pot, shooting a pea every few seconds.\n"
                         + "SUNFLOWER: a sunflower in the clay pot, swaying its head and making a sun now and then.\n"
                         + "TERMINATOR: the steel hand of a robot from the future with a smouldering cigarette, "
-                        + "lighting it now and then from a flame in its thumb and letting out puffs of smoke; "
+                        + "lighting it from a flame in its thumb, taking drags, knocking the ash off; "
                         + "in first person it is drawn in place of the arm of the player",
                     names)
                     .trim()
