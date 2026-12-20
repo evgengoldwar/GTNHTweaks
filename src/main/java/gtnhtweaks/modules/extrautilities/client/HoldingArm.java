@@ -78,6 +78,25 @@ final class HoldingArm {
         }
     }
 
+    /**
+     * Moves the current space into the arm vanilla draws for the empty hand, as its model draws it: +y goes from the
+     * shoulder down to the fist, in blocks. Draws nothing.
+     */
+    static void toArm(AbstractClientPlayer player) {
+        ModelBiped model = renderer(player).modelBipedMain;
+        int held = model.heldItemRight;
+        try {
+            toBareArm();
+            // the pose renderFirstPersonArm gives the arm
+            model.heldItemRight = 0;
+            model.onGround = 0;
+            model.setRotationAngles(0, 0, 0, 0, 0, 0.0625F, player);
+            model.bipedRightArm.postRender(0.0625F);
+        } finally {
+            model.heldItemRight = held;
+        }
+    }
+
     private static RenderPlayer renderer(AbstractClientPlayer player) {
         return (RenderPlayer) RenderManager.instance.getEntityRenderObject(player);
     }

@@ -150,12 +150,15 @@ public final class HealingAxeRenderer implements IItemRenderer {
         }
         Entity entity = data.length > 1 && data[1] instanceof Entity ? (Entity) data[1] : null;
         boolean lantern = ExtraUtilitiesModule.companion == ExtraUtilitiesModule.Companion.LANTERN;
-        // the hand of the robot is a hand itself: no arm holds it
         boolean arm = type == ItemRenderType.EQUIPPED_FIRST_PERSON && ExtraUtilitiesModule.holdingArm
-            && ExtraUtilitiesModule.companion != ExtraUtilitiesModule.Companion.TERMINATOR
             && entity instanceof AbstractClientPlayer
             && !entity.isInvisible();
         boolean offhand = entity instanceof EntityPlayer && Backhand.isOffhand((EntityPlayer) entity, item);
+        // in first person the hand of the robot is drawn in place of the arm of the player
+        boolean robotArm = type == ItemRenderType.EQUIPPED_FIRST_PERSON
+            && ExtraUtilitiesModule.companion == ExtraUtilitiesModule.Companion.TERMINATOR
+            && entity instanceof AbstractClientPlayer
+            && !entity.isInvisible();
         double time = Minecraft.getSystemTime() % 100_000_000L / 1000.0;
 
         GL11.glPushAttrib(GL11.GL_ENABLE_BIT | GL11.GL_CURRENT_BIT);
@@ -176,7 +179,12 @@ public final class HealingAxeRenderer implements IItemRenderer {
                 }
                 break;
             case EQUIPPED_FIRST_PERSON:
-                if (arm && lantern) {
+                if (robotArm) {
+                    // back to the space of the held item before its scale by 0.4, where vanilla places the bare arm
+                    GL11.glTranslatef(0.5F, 0.5F, 0.5F);
+                    GL11.glScalef(2.5F, 2.5F, 2.5F);
+                    HoldingArm.toArm((AbstractClientPlayer) entity);
+                } else if (arm && lantern) {
                     GL11.glTranslatef(0.5F, 0.5F, 0.5F);
                     GL11.glScalef(2.5F, 2.5F, 2.5F);
                     holdLantern((AbstractClientPlayer) entity, offhand, time);
@@ -227,14 +235,14 @@ public final class HealingAxeRenderer implements IItemRenderer {
                 break;
         }
         GL11.glDisable(GL11.GL_TEXTURE_2D);
-        float[] facing = EyeSpace.current()
-            .facing(type != ItemRenderType.INVENTORY);
-        model().render(
-            time,
-            seed(type, item, entity, offhand),
-            facing[0],
-            facing[1],
-            ExtraUtilitiesModule.moods ? Moods.at(entity) : Mood.NEUTRAL);
+        Mood mood = ExtraUtilitiesModule.moods ? Moods.at(entity) : Mood.NEUTRAL;
+        if (robotArm) {
+            TerminatorHandModel.INSTANCE.renderAsArm(time, seed(type, item, entity, offhand), mood);
+        } else {
+            float[] facing = EyeSpace.current()
+                .facing(type != ItemRenderType.INVENTORY);
+            model().render(time, seed(type, item, entity, offhand), facing[0], facing[1], mood);
+        }
         GL11.glPopMatrix();
         GL11.glPopAttrib();
     }

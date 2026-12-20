@@ -58,11 +58,42 @@ public final class TerminatorHandModel implements CompanionModel {
     /** The base of the thumb. */
     private static final float THUMB_X = -0.1F, THUMB_Y = -0.02F, THUMB_Z = 0.03F;
     private static final float THUMB_LOWER = 0.06F, THUMB_UPPER = 0.05F;
+    /** The wrist of the model. */
+    private static final float WRIST = -0.11F;
+    /**
+     * As an arm: the middle of the arm of the player model across, where the wrist goes and where the shoulder is
+     * along it, the size, and the turn that brings the palm and the cigarette to the eyes.
+     */
+    private static final float ARM_X = -1 / 16F, ARM_WRIST = 6F / 16, ARM_SHOULDER = -2 / 16F, ARM_SCALE = 1.5F,
+        ARM_TURN = 190;
 
     private TerminatorHandModel() {}
 
+    /**
+     * In first person, in place of the arm of the player: drawn in the space of the right arm of the player model after
+     * its postRender, where +y goes from the shoulder down to the fist, at the size of that arm.
+     */
+    public void renderAsArm(double time, int seed, Mood mood) {
+        glPushMatrix();
+        glTranslatef(ARM_X, ARM_WRIST, 0);
+        glScalef(ARM_SCALE, ARM_SCALE, ARM_SCALE);
+        glRotatef(ARM_TURN, 0, 1, 0);
+        glTranslatef(0, -WRIST, 0);
+        draw(time, seed, mood, WRIST - (ARM_WRIST - ARM_SHOULDER) / ARM_SCALE);
+        glPopMatrix();
+    }
+
     @Override
     public void render(double time, int seed, float faceYaw, float facePitch, Mood mood) {
+        glPushMatrix();
+        glRotatef(faceYaw + THREE_QUARTERS, 0, 1, 0);
+        glRotatef(-facePitch * 0.4F, 1, 0, 0);
+        draw(time, seed, mood, -0.5F);
+        glPopMatrix();
+    }
+
+    /** @param bottom where the forearm ends, down from the wrist */
+    private static void draw(double time, int seed, Mood mood, float bottom) {
         double t = time + rand(seed, 0) * 1000;
         double u = frac(t / PERIOD) * PERIOD;
 
@@ -74,19 +105,17 @@ public final class TerminatorHandModel implements CompanionModel {
         float knock = pulse(u - 9, PERIOD, 0.3);
         float lit = (1 - mood.rain * 0.7F);
         float smoulder = lit * (0.45F + 0.15F * (float) Math.sin(t * 2.3) + 0.1F * (float) Math.sin(t * 5.1));
-        float heat = Math.min(1, Math.max(smoulder, Math.max(flame * 0.8F * (float) Math.min(1, (u - 0.7) / 0.8),
-            drag)));
+        float heat = Math
+            .min(1, Math.max(smoulder, Math.max(flame * 0.8F * (float) Math.min(1, (u - 0.7) / 0.8), drag)));
 
         glPushMatrix();
-        glRotatef(faceYaw + THREE_QUARTERS, 0, 1, 0);
-        glRotatef(-facePitch * 0.4F, 1, 0, 0);
         // a slow sway, a lift while it draws, the jerk for the ash
         glTranslatef(0, -0.5F, 0);
         glRotatef(3 * (float) Math.sin(t * 0.7) - 6 * knock, 0, 0, 1);
         glRotatef(2 * (float) Math.sin(t * 0.5 + 1) - 12 * knock + 5 * drag, 1, 0, 0);
         glTranslatef(0, 0.5F + 0.02F * drag, 0);
 
-        drawForearm(t, mood);
+        drawForearm(t, mood, bottom);
         drawPalm();
         drawFingers(knock);
         drawCigarette(heat);
@@ -105,8 +134,9 @@ public final class TerminatorHandModel implements CompanionModel {
     }
 
     /** The forearm: a dark steel frame with ribs, two pistons on its sides and the red light on the wrist. */
-    private static void drawForearm(double t, Mood mood) {
-        box(-0.085F, -0.5F, -0.075F, 0.085F, -0.14F, 0.075F, STEEL_DARK);
+    private static void drawForearm(double t, Mood mood, float bottom) {
+        box(-0.085F, bottom, -0.075F, 0.085F, -0.14F, 0.075F, STEEL_DARK);
+        for (float y = -0.59F; y > bottom + 0.03F; y -= 0.16F) box(-0.09F, y - 0.02F, -0.08F, 0.09F, y, 0.08F, STEEL);
         box(-0.09F, -0.43F, -0.08F, 0.09F, -0.41F, 0.08F, STEEL);
         box(-0.09F, -0.27F, -0.08F, 0.09F, -0.25F, 0.08F, STEEL);
         // the pistons, sliding a little with the sway
@@ -148,8 +178,8 @@ public final class TerminatorHandModel implements CompanionModel {
         finger(0.066F, -6, 0.05F, 75, 0.04F, 80, 0.03F, 60);
     }
 
-    private static void finger(float x, float splay, float first, float bend1, float second, float bend2,
-        float third, float bend3) {
+    private static void finger(float x, float splay, float first, float bend1, float second, float bend2, float third,
+        float bend3) {
         glPushMatrix();
         glTranslatef(x, 0.13F, 0);
         glRotatef(splay, 0, 0, 1);
