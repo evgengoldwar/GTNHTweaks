@@ -378,6 +378,16 @@ final class SettingsText {
             "Top left corner");
         set("seconds", "Time on screen", "How many seconds a line stays.");
         set("maxLines", "Most lines", "The most lines at once; the oldest go first.");
+        tab(
+            "itemSwitching",
+            "Item Switching",
+            "A quick change of grip: the wrist turns down, then the next item sweeps back into view.");
+        set(
+            "enabled",
+            "Animate item switching",
+            "Flick the wrist down and return along a different arc, with a short settling motion.");
+        set("speed", "Speed", "In percent: 100 keeps vanilla timing (about 0.3 seconds); higher is faster.");
+        set("strength", "Strength", "Wrist turn and curved motion, in percent. 0 restores the vanilla animation.");
         tab("inventory", "Inventory", "Little touches for the slots of every inventory.");
         set(
             "hoverBounce",
@@ -742,69 +752,6 @@ final class SettingsText {
             "Small counts",
             "The counts of the items in half size in the corner of their slot, instead of over the next slots.",
             Restart.ALWAYS);
-
-        module(
-            "hands",
-            "Hand Animations",
-            "Animations of the hands in first person: combos, digging, eating, switching, sway and more.");
-        tab("hold", "Hold", "How the hand holds the item. Offsets in hundredths of a block, turns in degrees.");
-        set("upright", "Upright hold", "Tools, weapons and other items upright in the fist.", Restart.NONE);
-        set("pitch", "Tip", "Tip of the item forward (-) or back.", Restart.NONE);
-        set("yaw", "Turn", "Turn of the item to the left (+) or right.", Restart.NONE);
-        set("roll", "Tilt", "Tilt of the item to the left (+) or right.", Restart.NONE);
-        set("x", "Shift right", "Shift of the item to the right (+).", Restart.NONE);
-        set("y", "Shift up", "Shift of the item up (+).", Restart.NONE);
-        set("z", "Shift back", "Shift of the item toward the eyes (+).", Restart.NONE);
-        set("showArm", "Arm under the item", "Draw the arm under a held item, so it is held in a fist.", Restart.NONE);
-        set("armX", "Arm right", "Shift of the arm under an item to the right (+).", Restart.NONE);
-        set("armY", "Arm up", "Shift of the arm under an item up (+).", Restart.NONE);
-        set("armZ", "Arm back", "Shift of the arm under an item toward the eyes (+).", Restart.NONE);
-        tab("switching", "Switching", "The old item goes down and away, the next one comes up and settles.");
-        set("enabled", "Animate switching", "Animate switching the held item.", Restart.NONE);
-        set("speed", "Speed", "In percent: 100 keeps the timing of vanilla, about 0.3 seconds.", Restart.NONE);
-        set(
-            "strength",
-            "Strength",
-            "How far the hand moves and turns, in percent. 0 brings back vanilla.",
-            Restart.NONE);
-        tab("actions", "Actions", "Hitting, digging, eating and drinking.");
-        set(
-            "attackCombos",
-            "Combos",
-            "Hits one after the other make a combo of three different swings, its own for every kind of tool.",
-            Restart.NONE);
-        set("attackStrength", "Swing size", "How big the swings are, in percent.", Restart.NONE);
-        set("mining", "Digging", "Digging winds up, swings in a loop and comes back after.", Restart.NONE);
-        set(
-            "eating",
-            "Eating and drinking",
-            "The item comes to the mouth, chews or tilts, and goes back.",
-            Restart.NONE);
-        tab("sway", "Sway", "The hands move with the body. In percent; 0 turns one off.");
-        set("walk", "Steps", "The hand swings with the steps, more when sprinting.", Restart.NONE);
-        set("camera", "Turns", "The hand lags behind a turn of the view and catches up.", Restart.NONE);
-        set("idle", "Breath", "The hand breathes a little when standing.", Restart.NONE);
-        set("landing", "Landing", "The hand dips when landing after a fall.", Restart.NONE);
-        tab("extras", "Extras", "Falling, looking at the item and hanging items.");
-        set("falling", "Falling", "The hand goes up while falling, forward as for a dive over water.", Restart.NONE);
-        set("inspect", "Look at the item", "A key, I by default, turns the held item before the eyes.", Restart.NONE);
-        set("pendulum", "Hanging items", "Lanterns, buckets and other hanging items swing.", Restart.NONE);
-        set(
-            "pendulumItems",
-            "Hanging item names",
-            "Parts of the registry names of the items that swing.",
-            Restart.NONE);
-        tab("lantern", "Lantern", "The lantern of Et Futurum in the off hand of Backhand, as in Punchy!");
-        set(
-            "enabled",
-            "Lantern in the left hand",
-            "The left arm comes in from the corner, the lantern hangs from the fist and swings.",
-            Restart.NONE);
-        set("x", "Shift to the edge", "Shift of the arm toward the left edge of the screen (+).", Restart.NONE);
-        set("y", "Shift up", "Shift of the arm up (+).", Restart.NONE);
-        set("z", "Shift back", "Shift of the arm toward the eyes (+).", Restart.NONE);
-        set("size", "Size", "Size of the lantern, in percent.", Restart.NONE);
-        set("swing", "Swing", "How far the lantern swings, in percent; 0 hangs it still.", Restart.NONE);
 
         module("debug", "Developer Tools", "Tools for the makers of mods and modpacks.");
         tab("guiInfo", "Screen Info", "What the open screen is.");
