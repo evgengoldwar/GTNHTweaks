@@ -561,7 +561,7 @@ final class SettingsText {
             "TERMINATOR_OLD",
             "The steel hand of a robot with a cigarette, lighting it now and then",
             "TERMINATOR_NEW",
-            "The robot hand smoking each cigarette down and taking a new one from its pack");
+            "The robot hand smoking each cigarette down and loading a new one from the magazine in its hand");
         set("inHand", "In hand", "In your hands, in first and third person, the off hand of Backhand too.");
         set("holdingArm", "Held by the arm", "In first person your arm holds it, instead of it floating in the air.");
         set("moods", "Moods", "It sleeps at night and feels the rain, the heat and the Nether.");

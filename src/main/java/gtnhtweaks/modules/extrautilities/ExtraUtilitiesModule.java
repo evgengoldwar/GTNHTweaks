@@ -32,7 +32,7 @@ public final class ExtraUtilitiesModule extends TweakModule {
         SUNFLOWER,
         /** The steel hand of a robot from the future with a cigarette, lighting it now and then. */
         TERMINATOR_OLD,
-        /** The same hand smoking each cigarette down and taking a new one from the pack it carries. */
+        /** The same hand smoking each cigarette down and loading a new one from the magazine in it. */
         TERMINATOR_NEW
     }
 
@@ -71,8 +71,8 @@ public final class ExtraUtilitiesModule extends TweakModule {
                         + "TERMINATOR_OLD: the steel hand of a robot from the future with a smouldering cigarette, "
                         + "lighting it from a flame in its thumb, taking drags, knocking the ash off; "
                         + "in first person it is drawn in place of the arm of the player.\n"
-                        + "TERMINATOR_NEW: the same hand, its cigarette burning down in the drags, the butt flicked "
-                        + "away and a new one taken from the pack it carries on its forearm; a screen on its wrist",
+                        + "TERMINATOR_NEW: the same hand, its cigarette burning down in three drags, the butt flicked "
+                        + "away and a new one coming up out of the magazine in its hand; a screen on its wrist",
                     names)
                 .trim()
                 .toUpperCase(Locale.ROOT);
