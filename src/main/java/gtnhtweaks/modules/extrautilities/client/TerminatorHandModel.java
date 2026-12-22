@@ -60,6 +60,7 @@ public final class TerminatorHandModel implements CompanionModel {
     private static final int CHROME = 0xE4E9EE;
     private static final int HOT_TIP = 0xFF5A1A;
     private static final int TOBACCO = 0x8A5A2B;
+    private static final int CHAR = 0x6B4A32;
     private static final int PACK_WHITE = 0xF3F1EC;
     private static final int PACK_RED = 0xC41E24;
     private static final int PACK_GOLD = 0xD8B04A;
@@ -103,6 +104,8 @@ public final class TerminatorHandModel implements CompanionModel {
      */
     /** While lighting up: the turn of the hand and the raise of the forearm that show the thumb and its flame. */
     private static final float LIGHT_ROLL = -45, LIGHT_LIFT = -15;
+    /** While a new cigarette comes out of the pack: the raise of the forearm that shows the pack swinging up. */
+    private static final float FETCH_LIFT = -10;
     private static final float REST_LIFT = -15, REST_ROLL = 150, MOUTH_X = 0.04F, MOUTH_Y = -0.09F, MOUTH_Z = -0.3F,
         WRIST_ROLL = 200, WRIST_UNBEND = 20;
     /** Where the smoke comes out of the mouth, in the space of the eye. */
@@ -127,6 +130,8 @@ public final class TerminatorHandModel implements CompanionModel {
         double ash;
         /** How much of the cigarette is burnt, 0 to 1; the burning end, in z. */
         float burn, end;
+        /** How long the ash on the end is, in z. */
+        float ashLength;
         /** Whether a cigarette is between the fingers; how far the new one is out of the pack, 0 in to 1 held. */
         boolean held;
         float slide;
@@ -151,15 +156,14 @@ public final class TerminatorHandModel implements CompanionModel {
         a.breath = u > 6.2 && u < 10 ? u - 6.2 : u > 18 && u < 21.8 ? u - 18 : -1;
         a.ash = u > 12.05 && u < 13 ? u - 12.05 : -1;
 
-        // burning down from the lighting to the flick, the new one coming out of the pack
-        a.burn = clamp((float) (u - 1.3) / 20.9F);
+        // burning down mostly while drawn on, the butt flicked away, the new one coming out of the pack
+        a.burn = u < 22.2 ? burnt(u) : 0;
+        a.ashLength = u < 1.6 || u >= 22.2 ? 0 : 0.003F + 0.75F * BURN * (a.burn - burnt(u >= 12.05 ? 12.05 : 1.6));
         a.flick = u > 22.2 && u < 23.6 ? u - 22.2 : -1;
-        a.pack = smooth(u, 23.2, 24.2, 25.9, 26.9);
-        a.lid = phase(u, 24.2, 24.5, 25.7, 26);
-        a.slide = u < 24.6 ? 1 : (float) Math.min(1, (u - 24.6) / 1.1);
-        a.slide = a.slide * a.slide * (3 - 2 * a.slide);
-        a.held = u < 22.2 || u >= 24.6;
-        if (u >= 22.2) a.burn = 0;
+        a.pack = smooth(u, 22.5, 23.5, 25.3, 26.3);
+        a.lid = phase(u, 23.4, 23.7, 25.0, 25.3);
+        a.slide = u < 23.8 ? 1 : smooth01((float) (u - 23.8) / 1.1F);
+        a.held = u < 22.2 || u >= 23.8;
         a.end = CIG_Z + CIG_END + BURN * a.burn - FROM_PACK * (1 - a.slide);
 
         // out at first, caught by the flame, hot while drawn on and as the butt flies off
@@ -170,6 +174,16 @@ public final class TerminatorHandModel implements CompanionModel {
         heat = Math.max(heat, a.drag * lit * (0.85F + 0.15F * (float) Math.sin(a.t * 17)));
         a.heat = Math.min(1, heat);
         return a;
+    }
+
+    /**
+     * How much of the cigarette has burnt by u: a little while it smoulders, most of it in the two drags, each one
+     * eating its way down while drawn on.
+     */
+    private static float burnt(double u) {
+        float smouldered = 0.24F * clamp((float) (u - 1.3) / 20.9F);
+        float first = smooth01((float) (u - 4.1) / 1.7F), second = smooth01((float) (u - 16.1) / 1.6F);
+        return smouldered + 0.38F * first + 0.38F * second;
     }
 
     /** 0 before start, eased up to 1 by up, 1 until down, eased back to 0 by end. */
@@ -219,7 +233,8 @@ public final class TerminatorHandModel implements CompanionModel {
         drawUpperArm(-(ARM_ELBOW - ARM_SHOULDER) / ARM_SCALE);
         glPopMatrix();
         // at rest the forearm is raised a little at the elbow and rises and falls with the breath
-        float lift = (REST_LIFT + LIGHT_LIFT * a.reach + 2.5F * (float) Math.sin(a.t * 1.3)) * (1 - a.drag);
+        float lift = (REST_LIFT + LIGHT_LIFT * a.reach + FETCH_LIFT * a.pack + 2.5F * (float) Math.sin(a.t * 1.3))
+            * (1 - a.drag);
         glTranslatef(ARM_X, ARM_ELBOW, 0);
         glRotatef(lift, 1, 0, 0);
         glTranslatef(-ARM_X, -ARM_ELBOW, 0);
@@ -459,26 +474,24 @@ public final class TerminatorHandModel implements CompanionModel {
      */
     private static void drawCigarette(Act a) {
         if (a.held) {
-            float lit = a.u > 1.3 && a.u < 22.2 ? 1 : 0;
-            // the ash, longer as it burns, gone when knocked off; none on a new one
-            float ash = lit == 0 || a.u < 1.6 ? 0
-                : 0.004F + 0.012F * clamp((float) (a.u - (a.u > 12.05 ? 12.05 : 1.6)) / 9);
+            float ash = a.ashLength;
             glPushMatrix();
             glTranslatef(0, 0, CIG_Z - FROM_PACK * (1 - a.slide));
             float end = CIG_END + BURN * a.burn;
-            stick(end, ash, a.heat);
-            // sparks from the end while it is drawn on
-            if (a.drag > 0.5F) {
+            stick(end, ash, a.heat, a.drag);
+            // sparks crackling off the end while it is drawn on
+            if (a.drag > 0.3F) {
                 boolean glowing = glow();
-                for (int k = 0; k < 3; k++) {
-                    double p = frac(a.t * 1.7 + k / 3.0);
-                    float s = 0.0035F * (float) (1 - p);
+                for (int k = 0; k < 6; k++) {
+                    double p = frac(a.t * 2.3 + k / 6.0);
+                    float s = 0.004F * (float) (1 - p) * a.drag;
+                    float angle = (float) (k * 2.4 + Math.floor(a.t * 2.3 + k / 6.0) * 1.7);
                     glPushMatrix();
                     glTranslatef(
-                        CIG_X + 0.02F * (float) Math.sin(k * 2.4 + a.t),
-                        CIG_Y + 0.05F * (float) p,
-                        end - ash - 0.012F * (float) p);
-                    cube(s, s, s, SPARK);
+                        CIG_X + 0.035F * (float) (p * Math.cos(angle)),
+                        CIG_Y + 0.035F * (float) (p * Math.sin(angle)) + 0.03F * (float) (p * p),
+                        end + 0.004F - 0.02F * (float) p);
+                    cube(s, s, s, k % 2 == 0 ? SPARK : EMBER_HOT);
                     glPopMatrix();
                 }
                 endGlow(glowing);
@@ -490,40 +503,41 @@ public final class TerminatorHandModel implements CompanionModel {
             glPushMatrix();
             glTranslatef(CIG_X, CIG_Y - 1.3F * (float) (a.ash * a.ash), a.end - 0.03F * (float) a.ash);
             glRotatef((float) (a.ash * 500), 1, 0.3F, 0);
-            cube(0.008F, 0.006F, 0.008F, ASH);
+            cube(0.009F, 0.009F, 0.012F, ASH);
             glPopMatrix();
         }
         if (a.flick >= 0) drawButt(a);
-        if (a.pack > 0) drawPack(a);
+        drawPack(a);
     }
 
-    /** A cigarette from its end at z to the filter, along z, at the place of the cigarette across x and y. */
-    private static void stick(float end, float ash, float heat) {
+    /**
+     * A cigarette from its end at z to the filter, along z, at the place of the cigarette across x and y: the paper,
+     * the burning ring at the end under its ash, and the ash on the tip. While drawn on the ring flares up, wider and
+     * brighter, and the paper behind it chars and glows as the burning eats into it.
+     */
+    private static void stick(float end, float ash, float heat, float drag) {
         float x0 = CIG_X - CIG_R, x1 = CIG_X + CIG_R, y0 = CIG_Y - CIG_R, y1 = CIG_Y + CIG_R;
+        float ring = 0.008F + 0.008F * drag, char_ = 0.004F + 0.012F * drag;
         box(x0, y0, CIG_FILTER, x1, y1, CIG_BACK, FILTER);
-        box(x0 + 0.004F, y0 + 0.006F, CIG_BACK, x1 - 0.004F, y1 - 0.006F, CIG_BACK + 0.0008F, FILTER_DOTS);
-        box(x0 - 0.0005F, y0 - 0.0005F, CIG_FILTER - 0.004F, x1 + 0.0005F, y1 + 0.0005F, CIG_FILTER, 0xE8C9A0);
-        box(x0, y0, end + 0.016F, x1, y1, CIG_FILTER - 0.004F, PAPER);
-        if (ash > 0) {
-            box(x0 + 0.001F, y0 + 0.001F, end + 0.006F - ash, x1 - 0.001F, y1 - 0.001F, end + 0.016F, ASH);
-            box(
-                x0 + 0.0015F,
-                y0 + 0.0015F,
-                end + 0.004F - ash,
-                x1 - 0.0015F,
-                y1 - 0.0015F,
-                end + 0.0062F - ash,
-                ASH_DARK);
+        box(x0 + 0.004F, y0 + 0.006F, CIG_BACK, x1 - 0.004F, y1 - 0.006F, CIG_BACK + 0.0015F, FILTER_DOTS);
+        box(x0 - 0.0015F, y0 - 0.0015F, CIG_FILTER - 0.004F, x1 + 0.0015F, y1 + 0.0015F, CIG_FILTER, 0xE8C9A0);
+        box(x0, y0, end + ring + char_, x1, y1, CIG_FILTER - 0.004F, PAPER);
+        boolean lit = glow();
+        if (heat > 0.01F || ash > 0) {
+            // the charring paper, browning to the ember
+            box(x0, y0, end + ring, x1, y1, end + ring + char_, mix(CHAR, EMBER_DIM, drag * heat));
+            int ember = heat < 0.5F ? mix(EMBER_COLD, EMBER_DIM, heat * 2) : mix(EMBER_DIM, EMBER_HOT, heat * 2 - 1);
+            float swell = 0.0012F * drag;
+            box(x0 - swell, y0 - swell, end, x1 + swell, y1 + swell, end + ring, ember);
         } else {
             // the tobacco of an end not burnt yet
-            box(x0 + 0.001F, y0 + 0.001F, end + 0.004F, x1 - 0.001F, y1 - 0.001F, end + 0.016F, TOBACCO);
-        }
-        boolean lit = glow();
-        int ember = heat < 0.5F ? mix(EMBER_COLD, EMBER_DIM, heat * 2) : mix(EMBER_DIM, EMBER_HOT, heat * 2 - 1);
-        if (heat > 0.01F || ash > 0) {
-            box(x0 + 0.0025F, y0 + 0.0025F, end - ash, x1 - 0.0025F, y1 - 0.0025F, end + 0.004F - ash, ember);
+            box(x0 + 0.001F, y0 + 0.001F, end, x1 - 0.001F, y1 - 0.001F, end + ring + char_, TOBACCO);
         }
         endGlow(lit);
+        if (ash > 0) {
+            box(x0 + 0.0008F, y0 + 0.0008F, end - ash, x1 - 0.0008F, y1 - 0.0008F, end, ASH);
+            box(x0 + 0.002F, y0 + 0.002F, end - ash - 0.002F, x1 - 0.002F, y1 - 0.002F, end - ash, ASH_DARK);
+        }
     }
 
     /** The butt flicked off the fingers, tumbling away out of the back of the hand and falling, still glowing. */
@@ -536,40 +550,64 @@ public final class TerminatorHandModel implements CompanionModel {
         glRotatef(900 * f, 1, 0.4F, 0.2F);
         glScalef(size, size, size);
         glTranslatef(-CIG_X, -CIG_Y, -(CIG_END + BURN + CIG_BACK) / 2);
-        stick(CIG_END + BURN, 0.003F, 0.6F + 0.3F * (float) Math.sin(a.t * 19));
+        stick(CIG_END + BURN, 0.003F, 0.6F + 0.3F * (float) Math.sin(a.t * 19), 0);
         glPopMatrix();
     }
 
     /**
-     * The pack, coming up behind the hand with its top to the burning end, its lid flipping open, a new cigarette
-     * sliding out of it between the fingers, and going away again. Red and white, with as many left in it as the screen
-     * on the wrist shows.
+     * The pack swings about this point from where it is carried, along the back of the forearm with its top to the
+     * wrist, to behind the hand with its top to where the burning end of a new cigarette goes.
+     */
+    private static final float PACK_PIVOT_Y = 0.135F, PACK_PIVOT_Z = 0.03F;
+    /** The hinge of the struts that carry the pack, on the back of the wrist. */
+    private static final float HINGE_Y = -0.085F, HINGE_Z = -0.062F;
+
+    /**
+     * The pack, red and white, carried on the back of the forearm: for a new cigarette it swings up on its struts to
+     * behind the hand, its lid flips open, the cigarette slides out of it between the fingers, the lid shuts and it
+     * folds back. As many filters are left in it as the screen on the wrist shows.
      */
     private static void drawPack(Act a) {
-        float p = a.pack, away = 1 - p;
+        float fold = -90 * (1 - a.pack);
         float cx = PACK_X, cy = CIG_Y, z1 = PACK_TOP, z0 = PACK_TOP - PACK_LENGTH;
         float hx = PACK_HX, hy = PACK_HY;
+        // the struts, from the hinge to the inner edge of the top of the pack, sliding out as it swings
+        double r = Math.toRadians(fold);
+        float ey = cy - hy - PACK_PIVOT_Y, ez = z1 - 0.03F - PACK_PIVOT_Z;
+        float sy = PACK_PIVOT_Y + ey * (float) Math.cos(r) - ez * (float) Math.sin(r);
+        float sz = PACK_PIVOT_Z + ey * (float) Math.sin(r) + ez * (float) Math.cos(r);
+        float[] d = norm(0, sy - HINGE_Y, sz - HINGE_Z);
+        float reach = length(0, sy - HINGE_Y, sz - HINGE_Z);
+        for (int side = -1; side <= 1; side += 2) {
+            float x = cx + side * (hx - 0.02F);
+            glPushMatrix();
+            glTranslatef(x, HINGE_Y, HINGE_Z);
+            box(-0.008F, -0.008F, -0.008F, 0.008F, 0.008F, 0.008F, JOINT);
+            aim(d);
+            box(-0.0055F, 0, -0.0055F, 0.0055F, Math.min(reach, 0.06F), 0.0055F, STEEL_DARK);
+            box(-0.0035F, 0, -0.0035F, 0.0035F, reach, 0.0035F, CHROME);
+            glPopMatrix();
+        }
         glPushMatrix();
-        glTranslatef(0.3F * away, -0.45F * away, -0.35F * away);
-        // turns square to the hand as it comes
-        glTranslatef(cx, cy, (z0 + z1) / 2);
-        glRotatef(70 * away, 0, 1, 0);
-        glRotatef(-40 * away, 1, 0, 0);
-        glTranslatef(-cx, -cy, -(z0 + z1) / 2);
-        float body = z1 - PACK_LID;
-        box(cx - hx, cy - hy, z0, cx + hx, cy + hy, body, PACK_WHITE);
-        // the red band at the bottom and the gold seal on the front
-        box(cx - hx - 0.0006F, cy - hy - 0.0006F, z0, cx + hx + 0.0006F, cy + hy + 0.0006F, z0 + 0.09F, PACK_RED);
-        box(cx - 0.02F, cy + hy, z0 + 0.12F, cx + 0.02F, cy + hy + 0.0008F, z0 + 0.16F, PACK_GOLD);
-        box(cx - 0.02F, cy - hy - 0.0008F, z0 + 0.12F, cx + 0.02F, cy - hy, z0 + 0.16F, PACK_GOLD);
-        // the filters inside, one gone for every cigarette taken
-        int left = left(a);
-        for (int k = 0; k < 10; k++) {
-            float fx = cx + hx - 0.012F - k * 0.0175F;
-            for (int row = 0; row < 2; row++) {
-                if (k * 2 + row >= left || (k == 0 && row == 0 && a.slide < 1)) continue;
-                float fy = cy + (row == 0 ? 0.015F : -0.015F);
-                box(fx - 0.008F, fy - 0.008F, body - 0.01F, fx + 0.008F, fy + 0.008F, body + 0.012F, FILTER);
+        glTranslatef(0, PACK_PIVOT_Y, PACK_PIVOT_Z);
+        glRotatef(fold, 1, 0, 0);
+        glTranslatef(0, -PACK_PIVOT_Y, -PACK_PIVOT_Z);
+        float body = z1 - PACK_LID, band = z0 + 0.09F;
+        // the red band at the bottom, the white body, the gold seal on both faces
+        box(cx - hx, cy - hy, z0, cx + hx, cy + hy, band, PACK_RED);
+        box(cx - hx, cy - hy, band, cx + hx, cy + hy, body, PACK_WHITE);
+        box(cx - 0.02F, cy + hy, band + 0.03F, cx + 0.02F, cy + hy + 0.002F, band + 0.07F, PACK_GOLD);
+        box(cx - 0.02F, cy - hy - 0.002F, band + 0.03F, cx + 0.02F, cy - hy, band + 0.07F, PACK_GOLD);
+        // the filters inside, under the lid, one gone for every cigarette taken
+        if (a.lid > 0) {
+            int left = left(a);
+            for (int k = 0; k < 10; k++) {
+                float fx = cx + hx - 0.014F - k * 0.0175F;
+                for (int row = 0; row < 2; row++) {
+                    if (k * 2 + row >= left) continue;
+                    float fy = cy + (row == 0 ? 0.016F : -0.016F);
+                    box(fx - 0.0075F, fy - 0.0075F, body, fx + 0.0075F, fy + 0.0075F, body + 0.008F, FILTER);
+                }
             }
         }
         // the lid, hinged at the bottom of its back edge
@@ -577,8 +615,8 @@ public final class TerminatorHandModel implements CompanionModel {
         glTranslatef(0, cy - hy, body);
         glRotatef(-115 * a.lid, 1, 0, 0);
         glTranslatef(0, -(cy - hy), -body);
-        box(cx - hx, cy - hy, body, cx + hx, cy + hy, z1, PACK_RED);
-        box(cx - hx + 0.004F, cy + hy, body + 0.004F, cx + hx - 0.004F, cy + hy + 0.0008F, z1 - 0.004F, PACK_WHITE);
+        box(cx - hx, cy - hy, body + 0.0015F, cx + hx, cy + hy, z1, PACK_RED);
+        box(cx - hx + 0.006F, cy + hy, body + 0.008F, cx + hx - 0.006F, cy + hy + 0.002F, z1 - 0.008F, PACK_WHITE);
         glPopMatrix();
         glPopMatrix();
     }
@@ -588,7 +626,7 @@ public final class TerminatorHandModel implements CompanionModel {
         long cycle = (long) Math.floor(a.t / PERIOD);
         int taken = (int) Math.floorMod(cycle, (long) PACK_SIZE);
         // the one coming out now is taken once it is out
-        return PACK_SIZE - 1 - taken + (a.u >= 24.6 && a.slide < 1 ? 1 : 0);
+        return PACK_SIZE - 1 - taken + (a.u >= 23.8 && a.slide < 1 ? 1 : 0);
     }
 
     /** The bones of the thumb, from its base. */
