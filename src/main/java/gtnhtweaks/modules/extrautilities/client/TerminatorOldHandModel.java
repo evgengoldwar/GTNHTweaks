@@ -19,6 +19,7 @@ import static org.lwjgl.opengl.GL11.glTranslatef;
 
 import gtnhtweaks.common.model.EyeSpace;
 import gtnhtweaks.common.model.Shapes;
+import gtnhtweaks.modules.extrautilities.ExtraUtilitiesModule;
 
 /**
  * The first Terminator hand, kept as it was: one cigarette lit again and again, no pack.
@@ -201,7 +202,7 @@ public final class TerminatorOldHandModel implements ArmCompanionModel {
             ARM_BEND + WRIST_UNBEND * a.drag,
             REST_ROLL + (WRIST_ROLL - REST_ROLL) * a.drag + LIGHT_ROLL * a.reach);
         glPopMatrix();
-        if (a.breath >= 0) breathOut(a);
+        if (a.breath >= 0 && ExtraUtilitiesModule.breathSmoke) breathOut(a);
     }
 
     /** Bends the arm at the elbow, so the fist comes up to the mouth. */

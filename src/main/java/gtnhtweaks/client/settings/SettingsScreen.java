@@ -248,6 +248,7 @@ public class SettingsScreen extends GuiScreen {
         search.setFocused(focused);
 
         buildPages();
+        lastShown = shownSettings();
         page = Math.max(0, Math.min(page, pages.size() - 1));
         buildSidebar();
         showRows();
@@ -1056,6 +1057,39 @@ public class SettingsScreen extends GuiScreen {
 
     void afterChange(Property property) {
         ModuleManager.saveAndReload();
+        // a change can show or hide other settings, as the companion of the Healing Axe does
+        String shown = shownSettings();
+        if (!shown.equals(lastShown)) {
+            lastShown = shown;
+            buildPages();
+            page = Math.max(0, Math.min(page, pages.size() - 1));
+            buildSidebar();
+            showRows();
+        }
+    }
+
+    /** Which settings the modules show now, to see when a change shows or hides some. */
+    private String lastShown;
+
+    private String shownSettings() {
+        StringBuilder shown = new StringBuilder();
+        for (TweakModule module : ModuleManager.getModules()) {
+            Configuration config = ModuleManager.getConfig(module);
+            if (config == null) continue;
+            for (String name : config.getCategoryNames()) {
+                for (String key : config.getCategory(name)
+                    .getValues()
+                    .keySet()) {
+                    if (!module.showInSettings(name, key)) shown.append(module.getId())
+                        .append('.')
+                        .append(name)
+                        .append('.')
+                        .append(key)
+                        .append(';');
+                }
+            }
+        }
+        return shown.toString();
     }
 
     void startDrag(Rows.Control control) {

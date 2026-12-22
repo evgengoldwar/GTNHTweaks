@@ -40,6 +40,7 @@ public final class ExtraUtilitiesModule extends TweakModule {
     public static boolean inHand = true;
     public static boolean holdingArm = true;
     public static boolean moods = true;
+    public static boolean breathSmoke = true;
     public static boolean inInventory = true;
     public static boolean onGround = true;
 
@@ -99,8 +100,21 @@ public final class ExtraUtilitiesModule extends TweakModule {
             moods,
             "It feels where it is: it sleeps at night, reacts to the rain falling on it and to hot biomes and the "
                 + "Nether");
+        breathSmoke = config.getBoolean(
+            "breathSmoke",
+            CATEGORY_HEALING_AXE,
+            breathSmoke,
+            "TERMINATOR_OLD and TERMINATOR_NEW: in first person, the puffs of smoke breathed out before your eyes after "
+                + "a drag. The thin smoke off the cigarette stays");
         inInventory = config.getBoolean("inInventory", CATEGORY_HEALING_AXE, inInventory, "In the inventory slots");
         onGround = config.getBoolean("onGround", CATEGORY_HEALING_AXE, onGround, "When the axe lies on the ground");
+    }
+
+    /** The smoke breathed out is a setting of the Terminator hands only, so it is shown only while one is chosen. */
+    @Override
+    public boolean showInSettings(String category, String key) {
+        return !"breathSmoke".equals(key) || companion == Companion.TERMINATOR_OLD
+            || companion == Companion.TERMINATOR_NEW;
     }
 
     @Override

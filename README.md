@@ -784,6 +784,7 @@ Hodgepodge сдвигает сетку крафта в инвентаре и р�
 | `healingAxe/inHand` | `true` | вместо топора в руках, вторая рука Backhand тоже |
 | `healingAxe/holdingArm` | `true` | от первого лица его держит рука игрока, а не висит в воздухе |
 | `healingAxe/moods` | `true` | реагирует на ночь, дождь и жару |
+| `healingAxe/breathSmoke` | `true` | `TERMINATOR_OLD` и `TERMINATOR_NEW`: клубы дыма изо рта перед глазами после затяжки (дымок от сигареты остаётся); в экране настроек видна, только пока выбран терминатор |
 | `healingAxe/inInventory` | `true` | в слотах инвентаря |
 | `healingAxe/onGround` | `true` | когда топор лежит на земле |
 
