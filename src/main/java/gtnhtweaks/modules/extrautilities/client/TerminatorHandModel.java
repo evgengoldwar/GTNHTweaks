@@ -136,6 +136,8 @@ public final class TerminatorHandModel implements ArmCompanionModel {
         float ashLength;
         /** Whether a cigarette is between the fingers. */
         boolean held;
+        /** How long the ash knocked off was, and where the end it fell from was, in z of the cigarette. */
+        float ashFell, ashEnd;
         /** Seconds since the butt was flicked away, negative for none. */
         double flick;
         /** How open the flap of the magazine is; how far the new cigarette has come up out of it, and turned down. */
@@ -151,6 +153,41 @@ public final class TerminatorHandModel implements ArmCompanionModel {
     private static final double KNOCK_1 = 7.15, KNOCK_2 = 13.95;
     /** When the butt is flicked away, straight after the last drag, and when the new cigarette starts to come up. */
     private static final double FLICK = 20.7, RISE = 21.9;
+    /** When the knocking of the ash starts, a quarter of a second before the ash falls off. */
+    private static final double TAPS_1 = KNOCK_1 - 0.25, TAPS_2 = KNOCK_2 - 0.25;
+    /** How long the ash and the butt are seen falling. */
+    private static final double ASH_FALL = 1.0, BUTT_FLIGHT = 1.3;
+    /** The bend of the hand at the wrist for a knock of 1. */
+    private static final float KNOCK_ANGLE = 10;
+
+    /**
+     * The bend of the wrist that knocks the ash off and flicks the butt away, in {@link #KNOCK_ANGLE}s. For the ash:
+     * the hand cocks up a little, then taps twice, each a sharp swing that bounces back; the ash falls off at the
+     * height of the first. For the butt: the hand winds slowly back, snaps forward ever faster, lets go at the end
+     * of the snap and swings on past and back.
+     */
+    private static float knock(double u) {
+        for (double start : new double[] { TAPS_1, TAPS_2 }) {
+            double s = u - start;
+            if (s < 0 || s > 1) continue;
+            float cock = s < 0.2 ? (float) easeOut(s / 0.2) : Math.max(0, 1 - (float) (s - 0.2) / 0.06F);
+            return -0.45F * cock + tap(s - 0.2) + 0.7F * tap(s - 0.45);
+        }
+        double s = u - (FLICK - 0.5);
+        if (s < 0 || s > 1.2) return 0;
+        if (s < 0.35) return 1.1F * smooth01((float) s / 0.35F);
+        if (s < 0.5) {
+            float p = (float) (s - 0.35) / 0.15F;
+            return 1.1F - 2.9F * p * p;
+        }
+        double after = s - 0.5;
+        return -1.8F * (float) (Math.exp(-6 * after) * Math.cos(14 * after));
+    }
+
+    /** One tap of the wrist, a swing that bounces back and dies away. */
+    private static float tap(double s) {
+        return s < 0 ? 0 : 1.3F * (float) (Math.exp(-8 * s) * Math.sin(30 * s));
+    }
 
     private static Act act(double time, int seed, Mood mood) {
         Act a = new Act();
@@ -163,18 +200,22 @@ public final class TerminatorHandModel implements ArmCompanionModel {
             Math.max(smooth(u, 10.3, 11.3, 12.4, 13.6), smooth(u, 17.1, 18.1, 19.2, 20.4)));
         // the ash knocked off as soon as the hand is down from the first two drags; after the last the butt is
         // flicked away at once
-        a.knock = u > 6.9 && u < 7.7 ? (float) Math.sin((u - 6.9) / 0.8 * Math.PI * 3)
-            : u > 13.7 && u < 14.5 ? (float) Math.sin((u - 13.7) / 0.8 * Math.PI * 3)
-                : u > FLICK - 0.2 && u < FLICK + 0.25 ? -1.6F * (float) Math.sin((u - FLICK + 0.2) / 0.45 * Math.PI)
-                    : 0;
+        a.knock = knock(u);
         a.breath = u > 6.2 && u < 10 ? u - 6.2 : u > 13 && u < 16.8 ? u - 13 : u > 19.8 && u < 23.6 ? u - 19.8 : -1;
-        a.ash = u > KNOCK_1 && u < KNOCK_1 + 0.95 ? u - KNOCK_1 : u > KNOCK_2 && u < KNOCK_2 + 0.95 ? u - KNOCK_2 : -1;
+        a.ash = u > KNOCK_1 && u < KNOCK_1 + ASH_FALL ? u - KNOCK_1
+            : u > KNOCK_2 && u < KNOCK_2 + ASH_FALL ? u - KNOCK_2 : -1;
+        if (a.ash >= 0) {
+            boolean first = u < KNOCK_2;
+            double at = first ? KNOCK_1 : KNOCK_2, before = first ? 1.6 : KNOCK_1;
+            a.ashFell = 0.003F + 0.75F * BURN * (burnt(at) - burnt(before));
+            a.ashEnd = CIG_END + BURN * burnt(at);
+        }
 
         // burning down mostly while drawn on, the butt flicked away, the new one coming out of the magazine
         a.burn = u < FLICK ? burnt(u) : 0;
         a.ashLength = u < 1.6 || u >= FLICK ? 0
             : 0.003F + 0.75F * BURN * (a.burn - burnt(u >= KNOCK_2 ? KNOCK_2 : u >= KNOCK_1 ? KNOCK_1 : 1.6));
-        a.flick = u > FLICK && u < FLICK + 1.4 ? u - FLICK : -1;
+        a.flick = u > FLICK && u < FLICK + BUTT_FLIGHT ? u - FLICK : -1;
         a.flap = phase(u, RISE - 0.4, RISE - 0.1, RISE + 1.9, RISE + 2.2);
         a.rise = u < RISE ? 1 : smooth01((float) (u - RISE) / 0.9F);
         a.turn = u < RISE ? 1 : smooth01((float) (u - RISE - 1) / 0.8F);
@@ -188,6 +229,8 @@ public final class TerminatorHandModel implements ArmCompanionModel {
         float heat = smoulder * lit * (1 - mood.rain * 0.6F);
         heat = Math.max(heat, a.flame * (float) Math.max(0, Math.min(1, (u - 0.9) / 0.7)) * 0.85F);
         heat = Math.max(heat, a.drag * lit * (0.85F + 0.15F * (float) Math.sin(a.t * 17)));
+        // the ember bared by the ash knocked off flares up for a moment
+        if (a.ash >= 0) heat = Math.max(heat, lit * 0.95F * (float) Math.exp(-a.ash / 0.3));
         a.heat = Math.min(1, heat);
         return a;
     }
@@ -321,8 +364,9 @@ public final class TerminatorHandModel implements ArmCompanionModel {
         glPushMatrix();
         glRotatef(roll, 0, 1, 0);
         glRotatef(bend, 1, 0, 0);
-        // the ash knocked off with quick shakes of the wrist
-        glRotatef(9 * a.knock, 1, 0, 0);
+        drawFalling(a);
+        // the ash knocked off with taps of the wrist, the butt flicked away with a snap of it
+        glRotatef(KNOCK_ANGLE * a.knock, 1, 0, 0);
         glRotatef(2 * (float) Math.sin(a.t * 0.8), 0, 0, 1);
         drawPalm();
         drawFingers();
@@ -530,15 +574,6 @@ public final class TerminatorHandModel implements ArmCompanionModel {
             }
             glPopMatrix();
         }
-        // the ash falling
-        if (a.ash >= 0 && a.ash < 0.7) {
-            glPushMatrix();
-            glTranslatef(CIG_X, CIG_Y - 1.3F * (float) (a.ash * a.ash), a.end - 0.03F * (float) a.ash);
-            glRotatef((float) (a.ash * 500), 1, 0.3F, 0);
-            cube(0.009F, 0.009F, 0.012F, ASH);
-            glPopMatrix();
-        }
-        if (a.flick >= 0) drawButt(a);
         drawMagazineSlot(a);
     }
 
@@ -572,18 +607,181 @@ public final class TerminatorHandModel implements ArmCompanionModel {
         }
     }
 
-    /** The butt flicked off the fingers, tumbling away out of the back of the hand and falling, still glowing. */
-    private static void drawButt(Act a) {
-        float f = (float) a.flick;
-        if (f > 1.2F) return;
-        float size = f < 0.9F ? 1 : (1.2F - f) / 0.3F;
+    /**
+     * What falls off the hand: the ash knocked off and the butt flicked away. Drawn in the space of the hand before
+     * the knock, from where they left the cigarette, and falling down the screen as seen, not down the hand, so they
+     * do not swing with the wrist once they are off.
+     */
+    private static void drawFalling(Act a) {
+        if (a.ash < 0 && a.flick < 0) return;
+        EyeSpace eye = EyeSpace.current();
+        float[] up = norm(eye.direction(0, 1, 0)), away = norm(eye.direction(0, 0, -1)),
+            side = norm(eye.direction(eye.mirrored() ? -1 : 1, 0, 0));
+        if (a.ash >= 0) drawAsh(a, up, away, side);
+        if (a.flick >= 0) drawButt(a, up, away, side);
+    }
+
+    /** A point of the cigarette as the wrist had it bent at u: x, y and z of the hand, z along the cigarette. */
+    private static float[] bentAt(double u, float x, float y, float z) {
+        double r = Math.toRadians(KNOCK_ANGLE * knock(u));
+        float c = (float) Math.cos(r), sn = (float) Math.sin(r);
+        return new float[] { x, y * c - z * sn, y * sn + z * c };
+    }
+
+    /** Where something is t seconds after leaving from with the speed v (up, away, to the side) and the fall g. */
+    private static void moveTo(float[] from, float[] up, float[] away, float[] side, float t, float vUp, float vAway,
+        float vSide, float g) {
+        float h = vUp * t - 0.5F * g * t * t, o = vAway * t, d = vSide * t;
+        glTranslatef(
+            from[0] + up[0] * h + away[0] * o + side[0] * d,
+            from[1] + up[1] * h + away[1] * o + side[1] * d,
+            from[2] + up[2] * h + away[2] * o + side[2] * d);
+    }
+
+    /**
+     * The ash knocked off: the long bit of it tumbling down and breaking in two, flakes fluttering down slower, a
+     * puff of ash dust and a few sparks off the bared ember.
+     */
+    private static void drawAsh(Act a, float[] up, float[] away, float[] side) {
+        float t = (float) a.ash, length = a.ashFell;
+        double at = a.u < KNOCK_2 ? KNOCK_1 : KNOCK_2;
+        float[] mid = bentAt(at, CIG_X, CIG_Y, CIG_Z + a.ashEnd - length / 2);
+        float[] tip = bentAt(at, CIG_X, CIG_Y, CIG_Z + a.ashEnd);
+        // the long bit, in two halves that come apart a little after it has left
+        for (int half = -1; half <= 1; half += 2) {
+            float apart = t < 0.25F ? 0 : (t - 0.25F) * 0.12F * half;
+            float size = Math.min(1, (float) (ASH_FALL - t) / 0.25F);
+            glPushMatrix();
+            moveTo(mid, up, away, side, t, -0.25F, 0.05F + apart, 0.04F * half + apart, 1.5F);
+            glRotatef((float) (KNOCK_ANGLE * knock(at)), 1, 0, 0);
+            glRotatef(t * (260 + 140 * half), 1, 0.25F * half, 0.4F);
+            glTranslatef(0, 0, half * length / 4);
+            glScalef(size, size, size);
+            cube(CIG_R - 0.001F, CIG_R - 0.001F, length / 4, half < 0 ? ASH : mix(ASH, ASH_DARK, 0.4F));
+            glPopMatrix();
+        }
+        // flakes, slow and fluttering
+        for (int k = 0; k < 6; k++) {
+            float r1 = (float) rand(k, 1), r2 = (float) rand(k, 2), r3 = (float) rand(k, 3);
+            float tk = t - 0.03F * k;
+            if (tk < 0) continue;
+            float s = (0.0025F + 0.002F * r1) * Math.min(1, (float) (ASH_FALL - t) / 0.3F);
+            glPushMatrix();
+            float[] from = bentAt(
+                at,
+                CIG_X + (r2 - 0.5F) * CIG_R,
+                CIG_Y + (r3 - 0.5F) * CIG_R,
+                CIG_Z + a.ashEnd - length * r1);
+            moveTo(
+                from,
+                up,
+                away,
+                side,
+                tk,
+                -0.08F,
+                0.03F * (r3 - 0.5F),
+                0.1F * (r2 - 0.5F) + 0.025F * (float) Math.sin(tk * 9 + k),
+                0.45F + 0.25F * r3);
+            glRotatef(tk * (400 + 300 * r1), r2, 1, r3);
+            cube(s, s * 0.5F, s, k % 3 == 0 ? ASH_DARK : ASH);
+            glPopMatrix();
+        }
+        // sparks off the ember, bared as the ash comes off
+        if (t < 0.3F) {
+            boolean lit = glow();
+            for (int k = 0; k < 4; k++) {
+                float angle = k * 1.57F + 0.6F;
+                float s = 0.0022F * (1 - t / 0.3F);
+                glPushMatrix();
+                moveTo(
+                    tip,
+                    up,
+                    away,
+                    side,
+                    t,
+                    0.25F * (float) Math.sin(angle),
+                    0.08F,
+                    0.25F * (float) Math.cos(angle),
+                    2);
+                cube(s, s, s, k % 2 == 0 ? SPARK : EMBER_HOT);
+                glPopMatrix();
+            }
+            endGlow(lit);
+        }
+        // a little puff of ash dust, spreading and thinning out
+        translucent(true);
+        for (int k = 0; k < 3; k++) {
+            float p = t / (float) ASH_FALL;
+            float s = 0.006F + 0.03F * p * (1 + 0.3F * k);
+            float alpha = 0.28F * (1 - p) * Math.min(1, t * 12);
+            glPushMatrix();
+            moveTo(mid, up, away, side, t, 0.04F - 0.03F * k, 0.02F * (k - 1), 0.03F * (k - 1), 0.05F);
+            glRotatef(k * 37 + t * 40, 0.3F, 1, 0.2F);
+            Shapes.box(-s, -s, -s, s, s, s, ASH, alpha);
+            glPopMatrix();
+        }
+        translucent(false);
+    }
+
+    /**
+     * The butt flicked off the fingers at the end of the snap of the wrist: flying off to the side and away from the
+     * eye in an arc,
+     * spinning end over end and slowing in its spin, its end glowing in the rush of air and leaving a trail of
+     * sparks, a burst of them where it left the fingers.
+     */
+    private static void drawButt(Act a, float[] up, float[] away, float[] side) {
+        float t = (float) a.flick;
+        float end = CIG_END + BURN, middle = (end + CIG_BACK) / 2;
+        float[] from = bentAt(FLICK, CIG_X, CIG_Y, CIG_Z + middle);
+        float[] tip = bentAt(FLICK, CIG_X, CIG_Y, CIG_Z + end);
+        float start = KNOCK_ANGLE * knock(FLICK);
+        float size = Math.min(1, (float) (BUTT_FLIGHT - t) / 0.3F);
+        final float vUp = 0.95F, vAway = 0.45F, vSide = 0.75F, g = 2.8F;
         glPushMatrix();
-        glTranslatef(CIG_X + 0.12F * f, CIG_Y + 0.55F * f - 0.9F * f * f, CIG_Z - 0.7F * f);
-        glRotatef(900 * f, 1, 0.4F, 0.2F);
+        moveTo(from, up, away, side, t, vUp, vAway, vSide, g);
+        glRotatef(start - 760 * (t - 0.35F * t * t), 1, 0, 0);
+        glRotatef(25 * (float) Math.sin(t * 7), 0, 1, 0);
         glScalef(size, size, size);
-        glTranslatef(-CIG_X, -CIG_Y, -(CIG_END + BURN + CIG_BACK) / 2);
-        stick(CIG_END + BURN, 0.003F, 0.6F + 0.3F * (float) Math.sin(a.t * 19), 0);
+        glTranslatef(-CIG_X, -CIG_Y, -middle);
+        float heat = 0.75F + 0.25F * (float) Math.sin(a.t * 23) * (float) Math.sin(a.t * 7);
+        stick(end, 0.002F, heat, 0.4F);
         glPopMatrix();
+        boolean lit = glow();
+        // the trail: sparks shed along the path a little after the butt went by
+        for (int k = 1; k <= 8; k++) {
+            float tk = t - 0.035F * k;
+            if (tk < 0) break;
+            float s = 0.0028F * (1 - k / 9F) * size;
+            glPushMatrix();
+            moveTo(from, up, away, side, tk, vUp, vAway, vSide, g);
+            // where the end of the spinning butt was then, roughly: off the middle along the spin
+            float spin = (float) Math.toRadians(start - 760 * (tk - 0.35F * tk * tk));
+            float r = middle - end;
+            glTranslatef(0, r * (float) Math.sin(spin), -r * (float) Math.cos(spin));
+            cube(s, s, s, k % 2 == 0 ? EMBER_HOT : SPARK);
+            glPopMatrix();
+        }
+        // the burst where it left the fingers
+        if (t < 0.25F) {
+            for (int k = 0; k < 5; k++) {
+                float angle = k * 1.26F;
+                float s = 0.0025F * (1 - t / 0.25F);
+                glPushMatrix();
+                moveTo(
+                    tip,
+                    up,
+                    away,
+                    side,
+                    t,
+                    0.3F * (float) Math.sin(angle),
+                    0.2F,
+                    0.3F * (float) Math.cos(angle),
+                    2.5F);
+                cube(s, s, s, k % 2 == 0 ? SPARK : EMBER_HOT);
+                glPopMatrix();
+            }
+        }
+        endGlow(lit);
     }
 
     /**
