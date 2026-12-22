@@ -1,6 +1,7 @@
 package gtnhtweaks.modules.extrautilities.client;
 
 import static gtnhtweaks.common.model.Shapes.box;
+import static gtnhtweaks.common.model.Shapes.clamp;
 import static gtnhtweaks.common.model.Shapes.cube;
 import static gtnhtweaks.common.model.Shapes.easeOut;
 import static gtnhtweaks.common.model.Shapes.endGlow;
@@ -55,6 +56,8 @@ public final class TerminatorHandModel implements CompanionModel {
     private static final int FLAME_CORE = 0x7FB2FF;
     private static final int SMOKE = 0xD9D9D9;
     private static final int SPARK = 0xFFD070;
+    private static final int CHROME = 0xE4E9EE;
+    private static final int HOT_TIP = 0xFF5A1A;
 
     /** Seconds of one cycle: light, drag, smoke, ash, drag, smoke, going out. */
     private static final double PERIOD = 24;
@@ -83,6 +86,8 @@ public final class TerminatorHandModel implements CompanionModel {
      * to the middle of the screen. For a drag: where the fist goes, in the space of the eye, as the arm bends at the
      * elbow; the turn of the hand that brings the filter to the mouth, and how much less it is bent back.
      */
+    /** While lighting up: the turn of the hand and the raise of the forearm that show the thumb and its flame. */
+    private static final float LIGHT_ROLL = -45, LIGHT_LIFT = -15;
     private static final float REST_LIFT = -15, REST_ROLL = 150, MOUTH_X = 0.04F, MOUTH_Y = -0.09F, MOUTH_Z = -0.3F,
         WRIST_ROLL = 200, WRIST_UNBEND = 20;
     /** Where the smoke comes out of the mouth, in the space of the eye. */
@@ -179,7 +184,7 @@ public final class TerminatorHandModel implements CompanionModel {
         drawUpperArm(-(ARM_ELBOW - ARM_SHOULDER) / ARM_SCALE);
         glPopMatrix();
         // at rest the forearm is raised a little at the elbow and rises and falls with the breath
-        float lift = (REST_LIFT + 2.5F * (float) Math.sin(a.t * 1.3)) * (1 - a.drag);
+        float lift = (REST_LIFT + LIGHT_LIFT * a.reach + 2.5F * (float) Math.sin(a.t * 1.3)) * (1 - a.drag);
         glTranslatef(ARM_X, ARM_ELBOW, 0);
         glRotatef(lift, 1, 0, 0);
         glTranslatef(-ARM_X, -ARM_ELBOW, 0);
@@ -192,7 +197,7 @@ public final class TerminatorHandModel implements CompanionModel {
             mood,
             -(ARM_WRIST - ARM_ELBOW) / ARM_SCALE,
             ARM_BEND + WRIST_UNBEND * a.drag,
-            REST_ROLL + (WRIST_ROLL - REST_ROLL) * a.drag);
+            REST_ROLL + (WRIST_ROLL - REST_ROLL) * a.drag + LIGHT_ROLL * a.reach);
         glPopMatrix();
         if (a.breath >= 0) breathOut(a);
     }
@@ -246,7 +251,7 @@ public final class TerminatorHandModel implements CompanionModel {
      * @param roll  the turn of the hand on the wrist
      */
     private static void drawHand(Act a, Mood mood, float elbow, float bend, float roll) {
-        drawForearm(a.t, mood, elbow);
+        drawForearm(a, mood, elbow);
         glPushMatrix();
         glRotatef(roll, 0, 1, 0);
         glRotatef(bend, 1, 0, 0);
@@ -274,10 +279,12 @@ public final class TerminatorHandModel implements CompanionModel {
     }
 
     /**
-     * The forearm: two bones from the elbow to the wrist, a piston between them on the back, cables on the palm side,
-     * the housing of the wrist with its red light.
+     * The forearm: two bones from the elbow to the wrist, a piston between them on the back with a glowing line of
+     * power along it, cables on the palm side, the housing of the wrist with its red light and a gear on each side,
+     * turning as the hand works.
      */
-    private static void drawForearm(double t, Mood mood, float elbow) {
+    private static void drawForearm(Act a, Mood mood, float elbow) {
+        double t = a.t;
         for (int side = -1; side <= 1; side += 2) {
             float x = side * 0.05F;
             box(x - 0.022F, elbow, -0.024F, x + 0.022F, -0.06F, 0.024F, STEEL);
@@ -291,6 +298,20 @@ public final class TerminatorHandModel implements CompanionModel {
         box(-0.02F, elbow, -0.06F, 0.02F, -0.28F, -0.022F, STEEL_DARK);
         box(-0.011F, -0.28F, -0.052F, 0.011F, -0.1F + slide, -0.03F, STEEL_LIGHT);
         box(-0.018F, -0.1F + slide, -0.058F, 0.018F, -0.07F + slide, -0.022F, JOINT);
+        // the line of power along the housing of the piston, pulsing up to the hand
+        boolean glowing = glow();
+        int segments = 6;
+        float from = elbow + 0.03F, to = -0.11F;
+        for (int k = 0; k < segments; k++) {
+            float y0 = from + (to - from) * k / segments, y1 = from + (to - from) * (k + 0.7F) / segments;
+            float wave = 0.5F + 0.5F * (float) Math.sin(t * 4 - k * 0.9);
+            face(-0.005F, y0, 0.005F, y1, -0.0605F, mix(RED_DIM, RED_LIGHT, 0.3F + 0.7F * wave * wave));
+        }
+        endGlow(glowing);
+        // the gears of the wrist
+        float spin = (float) (t * 25) + 220 * a.reach + 260 * a.drag + 90 * a.knock;
+        gear(0.091F, spin);
+        gear(-0.091F, -spin);
         // the cables on the palm side
         for (int k = -1; k <= 1; k++)
             box(k * 0.022F - 0.007F, elbow, 0.024F, k * 0.022F + 0.007F, -0.07F, 0.038F, CABLE);
@@ -301,6 +322,23 @@ public final class TerminatorHandModel implements CompanionModel {
         boolean lit = glow();
         face(-0.014F, -0.05F, 0.014F, -0.03F, 0.0505F, on ? mix(RED_LIGHT, 0xFF6050, mood.night * 0.6F) : RED_DIM);
         endGlow(lit);
+    }
+
+    /** A gear on the side of the wrist at x, turning about x. */
+    private static void gear(float x, float angle) {
+        float w = 0.005F;
+        glPushMatrix();
+        glTranslatef(x, -0.04F, 0);
+        glRotatef(angle, 1, 0, 0);
+        box(-w, -0.02F, -0.02F, w, 0.02F, 0.02F, STEEL_DARK);
+        for (int k = 0; k < 8; k++) {
+            glPushMatrix();
+            glRotatef(k * 45, 1, 0, 0);
+            box(-w, 0.018F, -0.0055F, w, 0.028F, 0.0055F, STEEL_LIGHT);
+            glPopMatrix();
+        }
+        box(-w * 1.6F, -0.008F, -0.008F, w * 1.6F, 0.008F, 0.008F, CHROME);
+        glPopMatrix();
     }
 
     /** The palm: the back plate with the bones of the hand on it, the darker palm, the bar of the knuckles. */
@@ -401,53 +439,141 @@ public final class TerminatorHandModel implements CompanionModel {
         }
     }
 
+    /** The bones of the thumb, from its base. */
+    private static final float THUMB_1 = 0.06F, THUMB_2 = 0.045F, THUMB_3 = 0.035F;
     /**
-     * The thumb, along the side of the index finger at rest; to light up it reaches round the back of the hand to the
-     * end of the cigarette, its tip flips open and a flame comes out of it.
+     * Directions of the bones of the thumb at rest, along the side of the index finger; and of its first one swung out.
+     */
+    private static final float[] THUMB_REST_1 = norm(0.55F, 1, 0.5F), THUMB_REST_2 = norm(0.45F, 1, 0.8F),
+        THUMB_REST_3 = norm(0.35F, 1, 1.05F), THUMB_OUT = norm(0.8F, 0.45F, -0.45F);
+    /** How far the last bone of the thumb slides out of the middle one at most, and the gap the flame bridges. */
+    private static final float THUMB_SLIDE = 0.12F, FLAME_GAP = 0.065F;
+
+    /**
+     * The thumb, along the side of the index finger at rest. To light up it swings out to the side, round the back of
+     * the hand without going through it, and its last bone slides out on a chromed rod toward the end of the
+     * cigarette; its tip flips open with a few sparks and a flame comes out of it to the end. The tip stays hot a while
+     * after.
      */
     private static void drawThumb(Act a) {
         float reach = a.reach;
-        // at rest: up and out, a little to the palm side; reaching: toward the burning end
-        float rx = 0.55F, ry = 1, rz = 0.5F;
-        float lx = CIG_X - THUMB_X, ly = CIG_Y - THUMB_Y, lz = CIG_Z + CIG_END - THUMB_Z;
-        float rl = (float) Math.sqrt(rx * rx + ry * ry + rz * rz), ll = (float) Math.sqrt(lx * lx + ly * ly + lz * lz);
-        float dx = rx / rl * (1 - reach) + lx / ll * reach;
-        float dy = ry / rl * (1 - reach) + ly / ll * reach;
-        float dz = rz / rl * (1 - reach) + lz / ll * reach;
-        float length = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
-        dx /= length;
-        dy /= length;
-        dz /= length;
+        // first out to the side, then round to the back, then sliding out
+        float out = smooth01(reach * 1.8F), round = smooth01((reach - 0.25F) / 0.75F),
+            slide = smooth01((reach - 0.55F) / 0.45F);
+        float ex = CIG_X, ey = CIG_Y, ez = CIG_Z + CIG_END;
+
+        float[] d1 = norm(lerp(THUMB_REST_1, THUMB_OUT, out));
+        float x1 = THUMB_X + d1[0] * THUMB_1, y1 = THUMB_Y + d1[1] * THUMB_1, z1 = THUMB_Z + d1[2] * THUMB_1;
+        float[] toEnd = norm(ex - x1, ey - y1, ez - z1);
+        float[] d2 = norm(lerp(THUMB_REST_2, toEnd, round)), d3 = norm(lerp(THUMB_REST_3, toEnd, round));
+        float x2 = x1 + d2[0] * THUMB_2, y2 = y1 + d2[1] * THUMB_2, z2 = z1 + d2[2] * THUMB_2;
+        float far = length(ex - x2, ey - y2, ez - z2);
+        float rod = slide * Math.max(0, Math.min(THUMB_SLIDE, far - THUMB_3 - FLAME_GAP));
+        float x3 = x2 + d3[0] * rod, y3 = y2 + d3[1] * rod, z3 = z2 + d3[2] * rod;
+        float tx = x3 + d3[0] * THUMB_3, ty = y3 + d3[1] * THUMB_3, tz = z3 + d3[2] * THUMB_3;
 
         glPushMatrix();
         glTranslatef(THUMB_X, THUMB_Y, THUMB_Z);
-        float axis = (float) Math.sqrt(dx * dx + dz * dz);
-        if (axis > 1e-5F) {
-            glRotatef((float) Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, dy)))), dz / axis, 0, -dx / axis);
+        aim(d1);
+        bone(0.042F, THUMB_1);
+        glPopMatrix();
+
+        glPushMatrix();
+        glTranslatef(x1, y1, z1);
+        aim(d2);
+        bone(0.04F, THUMB_2);
+        glPopMatrix();
+
+        glPushMatrix();
+        glTranslatef(x2, y2, z2);
+        aim(d3);
+        if (rod > 0.001F) {
+            box(-0.009F, -0.012F, -0.009F, 0.009F, rod, 0.009F, CHROME);
+            box(-0.012F, rod - 0.006F, -0.012F, 0.012F, rod + 0.002F, 0.012F, JOINT);
         }
-        bone(0.042F, 0.06F);
-        glRotatef(18 * (1 - reach), 1, 0, 0);
-        bone(0.04F, 0.045F);
-        glRotatef(14 * (1 - reach), 1, 0, 0);
-        bone(0.037F, 0.035F);
-        // the tip opens on a hinge at its back
+        glTranslatef(0, rod, 0);
+        bone(0.037F, THUMB_3);
+        // the tip opens on a hinge at its back, hot inside while the flame burns and a while after
+        float open = Math.min(1, a.flame * 1.5F);
+        float hot = (float) Math.max(a.flame, a.u > 2.1 && a.u < 5 ? 1 - (a.u - 2.1) / 2.9 : 0)
+            * Math.min(1, reach * 3);
+        if (hot > 0.02F) {
+            boolean lit = glow();
+            box(-0.011F, -0.001F, -0.011F, 0.011F, 0.0015F, 0.011F, mix(JOINT, HOT_TIP, hot));
+            endGlow(lit);
+        }
         glPushMatrix();
         glTranslatef(0, 0, -0.017F);
-        glRotatef(-120 * Math.min(1, a.flame * 1.5F), 1, 0, 0);
+        glRotatef(-120 * open, 1, 0, 0);
         box(-0.015F, 0, 0, 0.015F, 0.012F, 0.034F, STEEL_DARK);
         glPopMatrix();
+        glPopMatrix();
+
+        // sparks when the tip strikes
+        if (a.u > 0.62 && a.u < 1.0) {
+            double p = (a.u - 0.62) / 0.38;
+            boolean lit = glow();
+            for (int k = 0; k < 5; k++) {
+                float sx = (float) (rand(k, 1) - 0.5) * 0.12F, sy = 0.02F + (float) rand(k, 2) * 0.05F,
+                    sz = (float) (rand(k, 3) - 0.5) * 0.12F;
+                float size = 0.004F * (float) (1 - p);
+                glPushMatrix();
+                glTranslatef(tx + sx * (float) p, ty + sy * (float) p - 0.08F * (float) (p * p), tz + sz * (float) p);
+                cube(size, size, size, SPARK);
+                glPopMatrix();
+            }
+            endGlow(lit);
+        }
+
+        // the flame from the tip to the end
         if (a.flame > 0.02F) {
+            float[] f = norm(ex - tx, ey - ty, ez - tz);
+            float toward = length(ex - tx, ey - ty, ez - tz);
             float flicker = 0.85F + 0.15F * (float) Math.sin(a.t * 31) + 0.08F * (float) Math.sin(a.t * 47 + 1);
-            float h = 0.15F * a.flame * flicker;
-            float w = 0.014F * (0.6F + 0.4F * a.flame);
+            // licking round the end
+            float h = (toward + 0.03F) * a.flame * flicker;
+            float w = 0.019F * (0.6F + 0.4F * a.flame);
             float lean = 0.004F * (float) Math.sin(a.t * 23);
+            glPushMatrix();
+            glTranslatef(tx, ty, tz);
+            aim(f);
             boolean lit = glow();
             box(-w * 0.6F, 0, -w * 0.6F, w * 0.6F, h * 0.3F, w * 0.6F, FLAME_CORE);
             box(-w + lean, h * 0.12F, -w, w + lean, h * 0.75F, w, FLAME);
             box(-w * 0.55F + lean * 2, h * 0.7F, -w * 0.55F, w * 0.55F + lean * 2, h, w * 0.55F, FLAME_TIP);
             endGlow(lit);
+            glPopMatrix();
         }
-        glPopMatrix();
+    }
+
+    /** Turns +y onto the direction d, of length 1. */
+    private static void aim(float[] d) {
+        float axis = (float) Math.sqrt(d[0] * d[0] + d[2] * d[2]);
+        if (axis > 1e-5F) {
+            glRotatef((float) Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, d[1])))), d[2] / axis, 0, -d[0] / axis);
+        } else if (d[1] < 0) glRotatef(180, 1, 0, 0);
+    }
+
+    private static float smooth01(float f) {
+        f = clamp(f);
+        return f * f * (3 - 2 * f);
+    }
+
+    private static float[] lerp(float[] a, float[] b, float f) {
+        return new float[] { a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f };
+    }
+
+    private static float length(float x, float y, float z) {
+        return (float) Math.sqrt(x * x + y * y + z * z);
+    }
+
+    private static float[] norm(float x, float y, float z) {
+        float l = length(x, y, z);
+        return l < 1e-6F ? new float[] { 0, 1, 0 } : new float[] { x / l, y / l, z / l };
+    }
+
+    private static float[] norm(float[] v) {
+        return norm(v[0], v[1], v[2]);
     }
 
     /** A thin smoke always rising from the end while it burns. */
