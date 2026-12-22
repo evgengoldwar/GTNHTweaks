@@ -76,10 +76,13 @@ public final class TerminatorHandModel implements CompanionModel {
      * fist, in blocks): the middle of the arm across, where the wrist goes, where the shoulder is, the size, and the
      * turn around the arm that brings the burning end toward the middle of the screen.
      */
-    private static final float ARM_X = -1 / 16F, ARM_WRIST = 6F / 16, ARM_SHOULDER = -2 / 16F, ARM_SCALE = 1.35F,
-        ARM_TURN = 15, ARM_BEND = -50;
-    /** Where the fist goes for a drag, in the space of the eye; and how much the arm turns about itself for it. */
-    private static final float MOUTH_X = 0.06F, MOUTH_Y = -0.18F, MOUTH_Z = -0.3F, MOUTH_ROLL = -120;
+    private static final float ARM_X = -1 / 16F, ARM_WRIST = 6F / 16, ARM_ELBOW = 2F / 16, ARM_SHOULDER = -2 / 16F,
+        ARM_SCALE = 1.35F, ARM_TURN = 15, ARM_BEND = -50;
+    /**
+     * For a drag: where the fist goes, in the space of the eye, as the arm bends at the elbow; how far the wrist turns
+     * the palm toward the eye, and how much less it is bent back.
+     */
+    private static final float MOUTH_X = 0.04F, MOUTH_Y = -0.11F, MOUTH_Z = -0.3F, WRIST_ROLL = -40, WRIST_UNBEND = 40;
     /** Where the smoke comes out of the mouth, in the space of the eye. */
     private static final float BREATH_X = 0, BREATH_Y = -0.13F, BREATH_Z = -0.14F;
 
@@ -145,7 +148,7 @@ public final class TerminatorHandModel implements CompanionModel {
         glTranslatef(0, STAND_WRIST, 0);
         // a drag: the hand comes up and turns the filter toward the viewer
         glTranslatef(0, 0.04F * a.drag, 0);
-        drawHand(a, mood, -0.5F / 0.95F - STAND_WRIST, 0);
+        drawHand(a, mood, -0.5F / 0.95F - STAND_WRIST, 0, 0);
         glPopMatrix();
     }
 
@@ -156,35 +159,38 @@ public final class TerminatorHandModel implements CompanionModel {
     public void renderAsArm(double time, int seed, Mood mood) {
         Act a = act(time, seed, mood);
         glPushMatrix();
-        if (a.drag > 0) toMouth(a.drag);
+        // the upper arm stays where it is; for a drag the arm bends at the elbow
+        glPushMatrix();
+        glTranslatef(ARM_X, ARM_ELBOW, 0);
+        glScalef(ARM_SCALE, ARM_SCALE, ARM_SCALE);
+        glRotatef(ARM_TURN, 0, 1, 0);
+        drawUpperArm(-(ARM_ELBOW - ARM_SHOULDER) / ARM_SCALE);
+        glPopMatrix();
+        if (a.drag > 0) bendToMouth(a.drag);
         glTranslatef(ARM_X, ARM_WRIST, 0);
         glScalef(ARM_SCALE, ARM_SCALE, ARM_SCALE);
         glRotatef(ARM_TURN, 0, 1, 0);
-        drawHand(a, mood, -(ARM_WRIST - ARM_SHOULDER) / ARM_SCALE, ARM_BEND);
+        drawHand(a, mood, -(ARM_WRIST - ARM_ELBOW) / ARM_SCALE, ARM_BEND + WRIST_UNBEND * a.drag, WRIST_ROLL * a.drag);
         glPopMatrix();
         if (a.breath >= 0) breathOut(a);
     }
 
-    /**
-     * Swings the arm about the shoulder so the fist comes to the mouth, and turns it about itself so the filter faces
-     * the eye.
-     */
-    private static void toMouth(float drag) {
+    /** Bends the arm at the elbow, so the fist comes up to the mouth. */
+    private static void bendToMouth(float drag) {
         EyeSpace eye = EyeSpace.current();
-        float sx = ARM_X, sy = ARM_SHOULDER;
+        float ex = ARM_X, ey = ARM_ELBOW;
         float[] mouth = eye.point(MOUTH_X, MOUTH_Y, MOUTH_Z);
-        float ax = 0, ay = ARM_WRIST + 0.2F - sy, az = 0;
-        float bx = mouth[0] - sx, by = mouth[1] - sy, bz = mouth[2];
-        float cx = ay * bz - az * by, cy = az * bx - ax * bz, cz = ax * by - ay * bx;
-        float cross = (float) Math.sqrt(cx * cx + cy * cy + cz * cz);
-        float la = (float) Math.sqrt(ax * ax + ay * ay + az * az), lb = (float) Math.sqrt(bx * bx + by * by + bz * bz);
-        glTranslatef(sx, sy, 0);
-        if (cross > 1e-6F && la > 0 && lb > 0) {
-            float angle = (float) Math.toDegrees(Math.atan2(cross, ax * bx + ay * by + az * bz));
-            glRotatef(angle * drag, cx / cross, cy / cross, cz / cross);
+        float ay = ARM_WRIST + 0.15F - ey;
+        float bx = mouth[0] - ex, by = mouth[1] - ey, bz = mouth[2];
+        // the axis turning +y onto b, and the angle between them
+        float cx = ay * bz, cz = -ay * bx;
+        float cross = (float) Math.sqrt(cx * cx + cz * cz);
+        glTranslatef(ex, ey, 0);
+        if (cross > 1e-6F) {
+            float angle = (float) Math.toDegrees(Math.atan2(cross, ay * by));
+            glRotatef(angle * drag, cx / cross, 0, cz / cross);
         }
-        glRotatef(MOUTH_ROLL * drag, 0, 1, 0);
-        glTranslatef(-sx, -sy, 0);
+        glTranslatef(-ex, -ey, 0);
     }
 
     /** The smoke let out of the mouth after a drag, before the eyes and rising. */
@@ -212,10 +218,15 @@ public final class TerminatorHandModel implements CompanionModel {
         translucent(false);
     }
 
-    /** @param elbow how far the forearm goes down from the wrist */
-    private static void drawHand(Act a, Mood mood, float elbow, float bend) {
+    /**
+     * @param elbow how far the forearm goes down from the wrist
+     * @param bend  the bend of the hand at the wrist, back (-) or forward
+     * @param roll  the turn of the hand on the wrist
+     */
+    private static void drawHand(Act a, Mood mood, float elbow, float bend, float roll) {
         drawForearm(a.t, mood, elbow);
         glPushMatrix();
+        glRotatef(roll, 0, 1, 0);
         // bent at the wrist, and standing, back a little for a drag
         glRotatef(bend - 18 * a.drag * (bend == 0 ? 1 : 0), 1, 0, 0);
         // the ash knocked off with quick shakes of the wrist
@@ -227,6 +238,18 @@ public final class TerminatorHandModel implements CompanionModel {
         drawThumb(a);
         drawSmoke(a);
         glPopMatrix();
+    }
+
+    /** The upper arm, from the shoulder down to the elbow at the origin: two bones and the joint of the elbow. */
+    private static void drawUpperArm(float shoulder) {
+        for (int side = -1; side <= 1; side += 2) {
+            float x = side * 0.052F;
+            box(x - 0.024F, shoulder, -0.026F, x + 0.024F, 0, 0.026F, STEEL);
+            face(x - 0.01F, shoulder, x + 0.01F, -0.01F, 0.0265F, STEEL_LIGHT);
+        }
+        box(-0.022F, shoulder, -0.062F, 0.022F, -0.03F, -0.024F, STEEL_DARK);
+        box(-0.075F, -0.035F, -0.045F, 0.075F, 0.035F, 0.045F, JOINT);
+        box(-0.085F, -0.02F, -0.03F, 0.085F, 0.02F, 0.03F, STEEL_DARK);
     }
 
     /**
