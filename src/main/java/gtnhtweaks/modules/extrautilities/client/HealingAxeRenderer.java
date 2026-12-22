@@ -155,8 +155,7 @@ public final class HealingAxeRenderer implements IItemRenderer {
             && !entity.isInvisible();
         boolean offhand = entity instanceof EntityPlayer && Backhand.isOffhand((EntityPlayer) entity, item);
         // in first person the hand of the robot is drawn in place of the arm of the player
-        boolean robotArm = type == ItemRenderType.EQUIPPED_FIRST_PERSON
-            && ExtraUtilitiesModule.companion == ExtraUtilitiesModule.Companion.TERMINATOR
+        boolean robotArm = type == ItemRenderType.EQUIPPED_FIRST_PERSON && model() instanceof ArmCompanionModel
             && entity instanceof AbstractClientPlayer
             && !entity.isInvisible();
         double time = Minecraft.getSystemTime() % 100_000_000L / 1000.0;
@@ -237,7 +236,7 @@ public final class HealingAxeRenderer implements IItemRenderer {
         GL11.glDisable(GL11.GL_TEXTURE_2D);
         Mood mood = ExtraUtilitiesModule.moods ? Moods.at(entity) : Mood.NEUTRAL;
         if (robotArm) {
-            TerminatorHandModel.INSTANCE.renderAsArm(time, seed(type, item, entity, offhand), mood);
+            ((ArmCompanionModel) model()).renderAsArm(time, seed(type, item, entity, offhand), mood);
         } else {
             float[] facing = EyeSpace.current()
                 .facing(type != ItemRenderType.INVENTORY);
@@ -285,7 +284,9 @@ public final class HealingAxeRenderer implements IItemRenderer {
                 return PeashooterModel.INSTANCE;
             case SUNFLOWER:
                 return SunflowerModel.INSTANCE;
-            case TERMINATOR:
+            case TERMINATOR_OLD:
+                return TerminatorOldHandModel.INSTANCE;
+            case TERMINATOR_NEW:
                 return TerminatorHandModel.INSTANCE;
             default:
                 return PottedPlantModel.INSTANCE;

@@ -31,7 +31,9 @@ public final class ExtraUtilitiesModule extends TweakModule {
         /** A sunflower in the clay pot, making suns. */
         SUNFLOWER,
         /** The steel hand of a robot from the future with a cigarette, lighting it now and then. */
-        TERMINATOR
+        TERMINATOR_OLD,
+        /** The same hand smoking each cigarette down and taking a new one from the pack it carries. */
+        TERMINATOR_NEW
     }
 
     public static Companion companion = Companion.PLANT;
@@ -54,8 +56,8 @@ public final class ExtraUtilitiesModule extends TweakModule {
         String[] names = new String[Companion.values().length];
         for (Companion c : Companion.values()) names[c.ordinal()] = c.name();
         try {
-            companion = Companion.valueOf(
-                config.getString(
+            String name = config
+                .getString(
                     "model",
                     CATEGORY_HEALING_AXE,
                     Companion.PLANT.name(),
@@ -66,12 +68,17 @@ public final class ExtraUtilitiesModule extends TweakModule {
                         + "as you turn and walk.\n"
                         + "PEASHOOTER: a peashooter in the clay pot, shooting a pea every few seconds.\n"
                         + "SUNFLOWER: a sunflower in the clay pot, swaying its head and making a sun now and then.\n"
-                        + "TERMINATOR: the steel hand of a robot from the future with a smouldering cigarette, "
+                        + "TERMINATOR_OLD: the steel hand of a robot from the future with a smouldering cigarette, "
                         + "lighting it from a flame in its thumb, taking drags, knocking the ash off; "
-                        + "in first person it is drawn in place of the arm of the player",
+                        + "in first person it is drawn in place of the arm of the player.\n"
+                        + "TERMINATOR_NEW: the same hand, its cigarette burning down in the drags, the butt flicked "
+                        + "away and a new one taken from the pack it carries on its forearm; a screen on its wrist",
                     names)
-                    .trim()
-                    .toUpperCase(Locale.ROOT));
+                .trim()
+                .toUpperCase(Locale.ROOT);
+            // the one Terminator of before
+            if (name.equals("TERMINATOR")) name = Companion.TERMINATOR_NEW.name();
+            companion = Companion.valueOf(name);
         } catch (IllegalArgumentException e) {
             companion = Companion.PLANT;
         }
