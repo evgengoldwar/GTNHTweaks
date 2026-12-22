@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.RenderPlayer;
 
 import gtnhtweaks.common.model.EyeSpace;
+import gtnhtweaks.modules.minecraft.client.MovementClient;
 
 /**
  * The bare arm of the player in first person, holding the companion on its hand: vanilla draws no arm while an item
@@ -42,10 +43,7 @@ final class HoldingArm {
         glPushMatrix();
         try {
             toBareArm();
-            // the pose renderFirstPersonArm gives the arm
-            model.heldItemRight = 0;
-            model.onGround = 0;
-            model.setRotationAngles(0, 0, 0, 0, 0, 0.0625F, player);
+            firstPersonPose(model, player);
             model.bipedRightArm.postRender(0.0625F);
             glTranslatef(HAND_X / 16, HAND_Y / 16, HAND_Z / 16);
             hand = EyeSpace.current()
@@ -87,13 +85,29 @@ final class HoldingArm {
         int held = model.heldItemRight;
         try {
             toBareArm();
-            // the pose renderFirstPersonArm gives the arm
-            model.heldItemRight = 0;
-            model.onGround = 0;
-            model.setRotationAngles(0, 0, 0, 0, 0, 0.0625F, player);
+            firstPersonPose(model, player);
             model.bipedRightArm.postRender(0.0625F);
         } finally {
             model.heldItemRight = held;
+        }
+    }
+
+    /**
+     * The pose renderFirstPersonArm gives the arm, never bent by sneaking or crouching: the model keeps the sneaking of
+     * the player from when it was last drawn, and the crouching of the movement module bends it too, but not while the
+     * arm of the first person view is drawn.
+     */
+    private static void firstPersonPose(ModelBiped model, AbstractClientPlayer player) {
+        model.heldItemRight = 0;
+        model.onGround = 0;
+        boolean sneak = model.isSneak;
+        model.isSneak = false;
+        MovementClient.drawingFirstPersonArm(true);
+        try {
+            model.setRotationAngles(0, 0, 0, 0, 0, 0.0625F, player);
+        } finally {
+            MovementClient.drawingFirstPersonArm(false);
+            model.isSneak = sneak;
         }
     }
 
