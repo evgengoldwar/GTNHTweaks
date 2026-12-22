@@ -77,12 +77,14 @@ public final class TerminatorHandModel implements CompanionModel {
      * turn around the arm that brings the burning end toward the middle of the screen.
      */
     private static final float ARM_X = -1 / 16F, ARM_WRIST = 6F / 16, ARM_ELBOW = 2F / 16, ARM_SHOULDER = -2 / 16F,
-        ARM_SCALE = 1.35F, ARM_TURN = 15, ARM_BEND = -50;
+        ARM_SCALE = 1.35F, ARM_TURN = 15, ARM_BEND = -20;
     /**
-     * For a drag: where the fist goes, in the space of the eye, as the arm bends at the elbow; how far the wrist turns
-     * the palm toward the eye, and how much less it is bent back.
+     * At rest: how far the forearm is raised at the elbow, and the turn of the hand on the wrist that faces the palm
+     * to the middle of the screen. For a drag: where the fist goes, in the space of the eye, as the arm bends at the
+     * elbow; the turn of the hand that brings the filter to the mouth, and how much less it is bent back.
      */
-    private static final float MOUTH_X = 0.04F, MOUTH_Y = -0.11F, MOUTH_Z = -0.3F, WRIST_ROLL = -40, WRIST_UNBEND = 40;
+    private static final float REST_LIFT = -15, REST_ROLL = 150, MOUTH_X = 0.04F, MOUTH_Y = -0.09F, MOUTH_Z = -0.3F,
+        WRIST_ROLL = 200, WRIST_UNBEND = 20;
     /** Where the smoke comes out of the mouth, in the space of the eye. */
     private static final float BREATH_X = 0, BREATH_Y = -0.13F, BREATH_Z = -0.14F;
 
@@ -166,11 +168,21 @@ public final class TerminatorHandModel implements CompanionModel {
         glRotatef(ARM_TURN, 0, 1, 0);
         drawUpperArm(-(ARM_ELBOW - ARM_SHOULDER) / ARM_SCALE);
         glPopMatrix();
+        // at rest the forearm is raised a little at the elbow and rises and falls with the breath
+        float lift = (REST_LIFT + 2.5F * (float) Math.sin(a.t * 1.3)) * (1 - a.drag);
+        glTranslatef(ARM_X, ARM_ELBOW, 0);
+        glRotatef(lift, 1, 0, 0);
+        glTranslatef(-ARM_X, -ARM_ELBOW, 0);
         if (a.drag > 0) bendToMouth(a.drag);
         glTranslatef(ARM_X, ARM_WRIST, 0);
         glScalef(ARM_SCALE, ARM_SCALE, ARM_SCALE);
         glRotatef(ARM_TURN, 0, 1, 0);
-        drawHand(a, mood, -(ARM_WRIST - ARM_ELBOW) / ARM_SCALE, ARM_BEND + WRIST_UNBEND * a.drag, WRIST_ROLL * a.drag);
+        drawHand(
+            a,
+            mood,
+            -(ARM_WRIST - ARM_ELBOW) / ARM_SCALE,
+            ARM_BEND + WRIST_UNBEND * a.drag,
+            REST_ROLL + (WRIST_ROLL - REST_ROLL) * a.drag);
         glPopMatrix();
         if (a.breath >= 0) breathOut(a);
     }
