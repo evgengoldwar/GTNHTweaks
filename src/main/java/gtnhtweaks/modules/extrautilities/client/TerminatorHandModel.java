@@ -116,7 +116,7 @@ public final class TerminatorHandModel implements CompanionModel {
         double u = a.u = frac(a.t / PERIOD) * PERIOD;
         a.reach = phase(u, 0, 0.7, 2.3, 3);
         a.flame = phase(u, 0.6, 0.8, 2.1, 2.3);
-        a.drag = Math.max(phase(u, 3.6, 4.4, 5.6, 6.4), phase(u, 15.6, 16.4, 17.4, 18.2));
+        a.drag = Math.max(smooth(u, 3.5, 4.5, 5.6, 6.8), smooth(u, 15.5, 16.5, 17.4, 18.6));
         a.knock = u > 11.8 && u < 12.6 ? (float) Math.sin((u - 11.8) / 0.8 * Math.PI * 3) : 0;
         a.breath = u > 6.2 && u < 10 ? u - 6.2 : u > 18 && u < 21.8 ? u - 18 : -1;
         a.ash = u > 12.05 && u < 13 ? u - 12.05 : -1;
@@ -140,6 +140,16 @@ public final class TerminatorHandModel implements CompanionModel {
         return (float) (1 - easeOut((u - down) / (end - down)));
     }
 
+    /**
+     * As phase, but eased in and out both ways: the arm starts and ends each move at rest, not at full speed, which
+     * looked like a jump.
+     */
+    private static float smooth(double u, double start, double up, double down, double end) {
+        if (u <= start || u >= end) return 0;
+        double x = u < up ? (u - start) / (up - start) : u <= down ? 1 : (end - u) / (end - down);
+        return (float) (x * x * (3 - 2 * x));
+    }
+
     @Override
     public void render(double time, int seed, float faceYaw, float facePitch, Mood mood) {
         Act a = act(time, seed, mood);
@@ -150,7 +160,7 @@ public final class TerminatorHandModel implements CompanionModel {
         glTranslatef(0, STAND_WRIST, 0);
         // a drag: the hand comes up and turns the filter toward the viewer
         glTranslatef(0, 0.04F * a.drag, 0);
-        drawHand(a, mood, -0.5F / 0.95F - STAND_WRIST, 0, 0);
+        drawHand(a, mood, -0.5F / 0.95F - STAND_WRIST, -18 * a.drag, 0);
         glPopMatrix();
     }
 
@@ -239,8 +249,7 @@ public final class TerminatorHandModel implements CompanionModel {
         drawForearm(a.t, mood, elbow);
         glPushMatrix();
         glRotatef(roll, 0, 1, 0);
-        // bent at the wrist, and standing, back a little for a drag
-        glRotatef(bend - 18 * a.drag * (bend == 0 ? 1 : 0), 1, 0, 0);
+        glRotatef(bend, 1, 0, 0);
         // the ash knocked off with quick shakes of the wrist
         glRotatef(9 * a.knock, 1, 0, 0);
         glRotatef(2 * (float) Math.sin(a.t * 0.8), 0, 0, 1);
