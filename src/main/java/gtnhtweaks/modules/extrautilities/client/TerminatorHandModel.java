@@ -85,6 +85,11 @@ public final class TerminatorHandModel implements CompanionModel {
      */
     private static final float REST_LIFT = -15, REST_ROLL = 150, MOUTH_X = 0.04F, MOUTH_Y = -0.09F, MOUTH_Z = -0.3F,
         WRIST_ROLL = 200, WRIST_UNBEND = 20;
+    /**
+     * How much of the way to the mouth the forearm lacks is made up by moving the arm at the shoulder: all of it would
+     * bring the hand into the eye, so it stops in front of the face.
+     */
+    private static final float REACH = 0.5F;
     /** Where the smoke comes out of the mouth, in the space of the eye. */
     private static final float BREATH_X = 0, BREATH_Y = -0.13F, BREATH_Z = -0.14F;
 
@@ -116,7 +121,7 @@ public final class TerminatorHandModel implements CompanionModel {
         double u = a.u = frac(a.t / PERIOD) * PERIOD;
         a.reach = phase(u, 0, 0.7, 2.3, 3);
         a.flame = phase(u, 0.6, 0.8, 2.1, 2.3);
-        a.drag = Math.max(phase(u, 3.6, 4.4, 5.6, 6.4), phase(u, 15.6, 16.4, 17.4, 18.2));
+        a.drag = Math.max(smooth(u, 3.5, 4.5, 5.6, 6.6), smooth(u, 15.5, 16.5, 17.4, 18.4));
         a.knock = u > 11.8 && u < 12.6 ? (float) Math.sin((u - 11.8) / 0.8 * Math.PI * 3) : 0;
         a.breath = u > 6.2 && u < 10 ? u - 6.2 : u > 18 && u < 21.8 ? u - 18 : -1;
         a.ash = u > 12.05 && u < 13 ? u - 12.05 : -1;
@@ -140,6 +145,13 @@ public final class TerminatorHandModel implements CompanionModel {
         return (float) (1 - easeOut((u - down) / (end - down)));
     }
 
+    /** As phase, but eased in and out both ways, so a move starts and ends at rest. */
+    private static float smooth(double u, double start, double up, double down, double end) {
+        if (u <= start || u >= end) return 0;
+        double x = u < up ? (u - start) / (up - start) : u <= down ? 1 : (end - u) / (end - down);
+        return (float) (x * x * (3 - 2 * x));
+    }
+
     @Override
     public void render(double time, int seed, float faceYaw, float facePitch, Mood mood) {
         Act a = act(time, seed, mood);
@@ -161,7 +173,9 @@ public final class TerminatorHandModel implements CompanionModel {
     public void renderAsArm(double time, int seed, Mood mood) {
         Act a = act(time, seed, mood);
         glPushMatrix();
-        // the upper arm stays where it is; for a drag the arm bends at the elbow
+        // for a drag the arm is raised and pushed forward at the shoulder as much as the bend at the elbow lacks
+        float[] reach = a.drag > 0 ? mouthReach() : null;
+        if (reach != null) glTranslatef(reach[0] * a.drag, reach[1] * a.drag, reach[2] * a.drag);
         glPushMatrix();
         glTranslatef(ARM_X, ARM_ELBOW, 0);
         glScalef(ARM_SCALE, ARM_SCALE, ARM_SCALE);
@@ -173,7 +187,7 @@ public final class TerminatorHandModel implements CompanionModel {
         glTranslatef(ARM_X, ARM_ELBOW, 0);
         glRotatef(lift, 1, 0, 0);
         glTranslatef(-ARM_X, -ARM_ELBOW, 0);
-        if (a.drag > 0) bendToMouth(a.drag);
+        if (reach != null) bendToMouth(a.drag);
         glTranslatef(ARM_X, ARM_WRIST, 0);
         glScalef(ARM_SCALE, ARM_SCALE, ARM_SCALE);
         glRotatef(ARM_TURN, 0, 1, 0);
@@ -187,22 +201,45 @@ public final class TerminatorHandModel implements CompanionModel {
         if (a.breath >= 0) breathOut(a);
     }
 
-    /** Bends the arm at the elbow, so the fist comes up to the mouth. */
+    /** Where the fist is aimed for a drag, from the elbow, in the space of the arm. */
+    private static float[] mouthFromElbow() {
+        float[] mouth = EyeSpace.current()
+            .point(MOUTH_X, MOUTH_Y, MOUTH_Z);
+        return new float[] { mouth[0] - ARM_X, mouth[1] - ARM_ELBOW, mouth[2] };
+    }
+
+    /** The length of the forearm, from the elbow to the point of the hand brought to the mouth. */
+    private static final float FOREARM = ARM_WRIST + 0.15F - ARM_ELBOW;
+
+    /**
+     * How far the arm moves at the shoulder for a drag: along the line from the elbow to the mouth, by what the forearm
+     * lacks to reach it.
+     */
+    private static float[] mouthReach() {
+        float[] b = mouthFromElbow();
+        float lb = (float) Math.sqrt(b[0] * b[0] + b[1] * b[1] + b[2] * b[2]);
+        if (lb < 1e-6F) return new float[3];
+        float k = Math.max(0, lb - FOREARM) * REACH / lb;
+        return new float[] { b[0] * k, b[1] * k, b[2] * k };
+    }
+
+    /**
+     * Bends the arm at the elbow, so the fist comes up to the mouth. The shoulder moves along the line to the mouth, so
+     * the line is the same wherever it is on the way.
+     */
     private static void bendToMouth(float drag) {
-        EyeSpace eye = EyeSpace.current();
-        float ex = ARM_X, ey = ARM_ELBOW;
-        float[] mouth = eye.point(MOUTH_X, MOUTH_Y, MOUTH_Z);
-        float ay = ARM_WRIST + 0.15F - ey;
-        float bx = mouth[0] - ex, by = mouth[1] - ey, bz = mouth[2];
+        float[] b = mouthFromElbow();
+        float bx = b[0], by = b[1], bz = b[2];
+        float ay = FOREARM;
         // the axis turning +y onto b, and the angle between them
         float cx = ay * bz, cz = -ay * bx;
         float cross = (float) Math.sqrt(cx * cx + cz * cz);
-        glTranslatef(ex, ey, 0);
+        glTranslatef(ARM_X, ARM_ELBOW, 0);
         if (cross > 1e-6F) {
             float angle = (float) Math.toDegrees(Math.atan2(cross, ay * by));
             glRotatef(angle * drag, cx / cross, 0, cz / cross);
         }
-        glTranslatef(-ex, -ey, 0);
+        glTranslatef(-ARM_X, -ARM_ELBOW, 0);
     }
 
     /** The smoke let out of the mouth after a drag, before the eyes and rising. */
